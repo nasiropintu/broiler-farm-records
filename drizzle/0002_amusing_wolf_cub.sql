@@ -1,0 +1,2 @@
+ALTER TABLE `farm_records` ADD `batchUniqueId` varchar(80) GENERATED ALWAYS AS (CASE WHEN `recordType` = 'batch' THEN `batchId` ELSE NULL END) VIRTUAL;--> statement-breakpoint
+ALTER TABLE `farm_records` ADD CONSTRAINT `farm_records_unique_batch_idx` UNIQUE(`ownerId`,`batchUniqueId`);
