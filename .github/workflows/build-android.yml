@@ -50,6 +50,9 @@ jobs:
       - name: Generate Capacitor Android project
         run: pnpm exec cap add android
 
+      - name: Generate Android app icons and splash screens
+        run: pnpm exec capacitor-assets generate --android
+
       - name: Build debug APK
         working-directory: android
         run: |
