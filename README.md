@@ -17,6 +17,14 @@ This repository includes a GitHub Actions workflow at `.github/workflows/deploy-
 
 Your site will be published at `https://<your-username>.github.io/<your-repo-name>/` with client-side browser storage and JSON backup export/import.
 
+## Android APK (GitHub Actions)
+
+This repository includes `.github/workflows/build-android.yml` using Capacitor to package the offline-ready app as an Android APK.
+
+1. Push to `main` (or trigger **Actions → Build Android APK → Run workflow**).
+2. Open the completed workflow run and download the **`broiler-farm-records-android-apk`** artifact (`app-debug.apk`).
+3. Install the APK on your Android device (enable *Install unknown apps* if prompted).
+
 ## Local Development
 
 ```bash
