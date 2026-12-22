@@ -60,7 +60,7 @@
   --primary-foreground: #fffaf5;
   --secondary: #e8ece9;
   --accent: #efe7de;
-  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-family: "IBM Plex Sans", "Noto Sans Bengali", "Segoe UI", Arial, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -262,6 +262,37 @@ textarea.form-control { min-height: 75px; resize: vertical; line-height: 1.45; }
 .auth-copy { max-width: 410px; margin: 0 0 22px; color: #b7c0c1; font-size: 13px; line-height: 1.65; }
 .auth-screen .inline-error { max-width: 440px; margin: 0 0 15px; }
 .empty-welcome .eyebrow { color: var(--copper-dark); }
+.lang-switch-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--paper); color: var(--slate-800); font-size: 12px; font-weight: 600; transition: background .16s ease, border-color .16s ease; }
+.lang-switch-button:hover { background: var(--copper-pale); border-color: var(--copper); color: var(--slate-950); }
+.caution-banner { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin-bottom: 18px; border: 1px solid #ead8b8; border-radius: 10px; background: #fdf7ec; color: var(--slate-800); font-size: 12px; line-height: 1.55; }
+.caution-banner svg { flex: 0 0 auto; color: var(--copper-dark); margin-top: 2px; }
+.plan-top-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr); gap: 16px; margin-bottom: 20px; }
+.plan-progress-bar { height: 8px; margin: 10px 0 14px; border-radius: 999px; background: var(--slate-100); overflow: hidden; }
+.plan-progress-bar > span { display: block; height: 100%; background: var(--green); transition: width .2s ease; }
+.checklist-list { display: flex; flex-direction: column; gap: 8px; }
+.checklist-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); cursor: pointer; transition: background .15s ease; }
+.checklist-item:hover { background: #eef2ef; }
+.checklist-item.is-done { background: var(--green-pale); border-color: #c5dccb; }
+.checklist-item input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--green); flex: 0 0 auto; }
+.checklist-item-body { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.5; color: var(--slate-900); }
+.checklist-item.is-done .checklist-item-body span { text-decoration: line-through; color: var(--slate-600); }
+.checklist-period-pill { display: inline-block; margin-bottom: 4px; padding: 2px 8px; border-radius: 999px; background: var(--copper-pale); color: var(--copper-dark); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.plan-side-stack { display: flex; flex-direction: column; gap: 14px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
+.calendar-day-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper-white); transition: border-color .15s ease, box-shadow .15s ease; }
+.calendar-day-card.is-today { border-color: var(--green); box-shadow: 0 0 0 2px rgb(61 118 90 / 15%); }
+.calendar-day-card.is-selected { border-color: var(--copper); background: #fffcf8; }
+.calendar-day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendar-day-head strong { font-size: 13px; color: var(--slate-950); }
+.day-badge { padding: 2px 8px; border-radius: 999px; background: var(--green-pale); color: var(--green); font-size: 10px; font-weight: 700; }
+.calendar-day-date { font-size: 11px; color: var(--slate-500); }
+.calendar-day-text { margin: 0; font-size: 12px; line-height: 1.5; color: var(--slate-700); flex: 1; }
+.calendar-day-actions { display: flex; gap: 6px; margin-top: 4px; }
+.calendar-day-actions button { flex: 1; min-height: 30px; font-size: 11px; }
+.prep-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+@media (max-width: 900px) {
+  .plan-top-grid, .prep-columns { grid-template-columns: 1fr; }
+}
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
