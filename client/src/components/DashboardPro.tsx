@@ -72,7 +72,7 @@ const ALERT_TONES: Record<string, string> = {
   mortality: "alert-rose",
 };
 
-const PIE_COLORS = ["#c9824a", "#3d765a", "#45778b", "#a65c54", "#7c6a9c", "#9a8f7a"];
+const PIE_COLORS = ["#0f766e", "#d97706", "#0284c7", "#dc2626", "#6366f1", "#64748b"];
 
 function Sparkline({
   data,
@@ -229,8 +229,8 @@ export function DashboardPro({
       icon: Layers3,
       tone: "copper",
       spark: d.closingSeries,
-      stroke: "#9d5f35",
-      fill: "rgba(201,130,74,.18)",
+      stroke: "#d97706",
+      fill: "rgba(217,119,6,.16)",
     },
     {
       label: t.mortalityRate,
@@ -239,8 +239,8 @@ export function DashboardPro({
       icon: Activity,
       tone: "rose",
       spark: d.deathsSeries,
-      stroke: "#a65c54",
-      fill: "rgba(166,92,84,.16)",
+      stroke: "#dc2626",
+      fill: "rgba(220,38,38,.14)",
     },
     {
       label: t.fcr,
@@ -252,8 +252,8 @@ export function DashboardPro({
       icon: Wheat,
       tone: "green",
       spark: d.dailySeries.map(p => p.feed),
-      stroke: "#3d765a",
-      fill: "rgba(61,118,90,.16)",
+      stroke: "#059669",
+      fill: "rgba(5,150,105,.15)",
     },
     {
       label: t.latestWeight,
@@ -268,8 +268,8 @@ export function DashboardPro({
       icon: Scale,
       tone: "blue",
       spark: d.weightSeries.map(p => p.avg),
-      stroke: "#45778b",
-      fill: "rgba(69,119,139,.16)",
+      stroke: "#0284c7",
+      fill: "rgba(2,132,199,.15)",
     },
   ];
 
@@ -390,8 +390,8 @@ export function DashboardPro({
                 <AreaChart data={weightData} margin={{ top: 8, right: 10, bottom: 0, left: -6 }}>
                   <defs>
                     <linearGradient id="weightFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#45778b" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#45778b" stopOpacity={0.03} />
+                      <stop offset="0%" stopColor="#0284c7" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="#0284c7" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 6" vertical={false} stroke="var(--border)" />
@@ -402,7 +402,7 @@ export function DashboardPro({
                     labelFormatter={(value: number | string) => String(value)}
                     contentStyle={{ borderRadius: 10, border: "1px solid var(--border)", fontSize: 12 }}
                   />
-                  <Area type="monotone" dataKey="avg" stroke="#45778b" strokeWidth={2.5} fill="url(#weightFill)" dot={{ r: 3.5, fill: "#45778b" }} />
+                  <Area type="monotone" dataKey="avg" stroke="#0284c7" strokeWidth={2.5} fill="url(#weightFill)" dot={{ r: 4, fill: "#0284c7" }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -484,8 +484,8 @@ export function DashboardPro({
                       name === "feed" ? t.feedKg : t.deathsLabel,
                     ]}
                   />
-                  <Bar yAxisId="feed" dataKey="feed" fill="#3d765a" radius={[5, 5, 0, 0]} maxBarSize={34} />
-                  <Bar yAxisId="deaths" dataKey="deaths" fill="#a65c54" radius={[5, 5, 0, 0]} maxBarSize={34} />
+                  <Bar yAxisId="feed" dataKey="feed" fill="#059669" radius={[6, 6, 0, 0]} maxBarSize={34} />
+                  <Bar yAxisId="deaths" dataKey="deaths" fill="#dc2626" radius={[6, 6, 0, 0]} maxBarSize={34} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -497,10 +497,10 @@ export function DashboardPro({
           )}
           <div className="chart-legend">
             <span>
-              <i className="legend-dot" style={{ background: "#3d765a" }} /> {t.feedKg}
+              <i className="legend-dot" style={{ background: "#059669" }} /> {t.feedKg}
             </span>
             <span>
-              <i className="legend-dot" style={{ background: "#a65c54" }} /> {t.deathsLabel}
+              <i className="legend-dot" style={{ background: "#dc2626" }} /> {t.deathsLabel}
             </span>
             <span className="chart-legend-total">
               {s.feedPurchased}: {nf(lang, 1).format(d.feedPurchasedKg)} kg

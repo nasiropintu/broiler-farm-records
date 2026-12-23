@@ -1,5 +1,5 @@
 // Paste the spreadsheet ID from its URL between the two slashes around /edit.
-const SPREADSHEET_ID = "PASTE_SPREADSHEET_ID";
+const SPREADSHEET_ID = "1gJSqRsFQU8ZxPAtPI37d3mLNCuKHNug45xI0Ydhauck";
 const SHEET_NAME = "Shedline Records";
 const LEGACY_COLUMNS = ["Device ID", "Record key", "Batch ID", "Record type", "Record date", "Updated at"];
 const BASE_COLUMNS = LEGACY_COLUMNS.concat(["Recorder ID", "Recorder name"]);

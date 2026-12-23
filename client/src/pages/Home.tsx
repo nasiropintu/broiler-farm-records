@@ -335,7 +335,7 @@ export default function Home() {
   return (
     <div className={`app-shell${railCollapsed ? " rail-collapsed" : ""}`}>
       <aside className="sidebar">
-        <div className="brand-lockup"><Mark /><div className="brand-text"><strong>{s.brandName}</strong><span>{s.brandSub}</span></div><button type="button" className="rail-toggle" aria-label={railCollapsed ? (lang === "bn" ? "সাইডবার খুলুন" : "Expand sidebar") : (lang === "bn" ? "সাইডবার বন্ধ করুন" : "Collapse sidebar")} onClick={() => setRailCollapsed(value => !value)}><PanelLeft size={15} /></button></div>
+        <div className="brand-lockup"><Mark /><div className="brand-text"><strong>{s.brandName} <span className="brand-version">v2.0</span></strong><span>{s.brandSub}</span></div><button type="button" className="rail-toggle" aria-label={railCollapsed ? (lang === "bn" ? "সাইডবার খুলুন" : "Expand sidebar") : (lang === "bn" ? "সাইডবার বন্ধ করুন" : "Collapse sidebar")} onClick={() => setRailCollapsed(value => !value)}><PanelLeft size={15} /></button></div>
         <div className="nav-caption">{s.workspace}</div>
         <nav className="side-nav" aria-label="Main navigation">
           <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => setActiveView("dashboard")} count={records.length} />
@@ -403,7 +403,7 @@ export default function Home() {
             <div className="drawer-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
             <aside className="mobile-drawer" aria-label="Mobile navigation">
               <div className="drawer-close-row">
-                <div className="brand-lockup" style={{ padding: 0 }}><Mark /><div className="brand-text"><strong>{s.brandName}</strong><span>{s.brandSub}</span></div></div>
+                <div className="brand-lockup" style={{ padding: 0 }}><Mark /><div className="brand-text"><strong>{s.brandName} <span className="brand-version">v2.0</span></strong><span>{s.brandSub}</span></div></div>
                 <button type="button" className="icon-button" aria-label={lang === "bn" ? "বন্ধ করুন" : "Close"} onClick={() => setMobileMenuOpen(false)}><X size={20} /></button>
               </div>
               <div className="nav-caption">{s.workspace}</div>
@@ -450,9 +450,9 @@ export default function Home() {
                   <h2>{s.createFirstBatch}</h2>
                   <p>{s.createFirstBatchDesc}</p>
                   <div className="empty-steps">
-                    <div className="empty-step"><span>01</span><p>{lang === "bn" ? "ব্যাচ তৈরি করুন — আইডি, শেড ও বাচ্চা আসার তারিখ লিখুনà¥¤" : "Create the batch — ID, shed and chick arrival date."}</p></div>
-                    <div className="empty-step"><span>02</span><p>{lang === "bn" ? "প্রতিদিন দৈনিক লগে ঝাঁকের অবস্থা লিখুনà¥¤" : "Log the flock daily — birds, feed, water and temperature."}</p></div>
-                    <div className="empty-step"><span>03</span><p>{lang === "bn" ? "ওজন, খরচ ও বিক্রি যোগ করলেই ড্যাশবোর্ড পূর্ণ হবেà¥¤" : "Add weights, expenses and sales to fill the dashboard."}</p></div>
+                    <div className="empty-step"><span>01</span><p>{lang === "bn" ? "ব্যাচ তৈরি করুন — আইডি, শেড ও বাচ্চা আসার তারিখ লিখুন।" : "Create the batch — ID, shed and chick arrival date."}</p></div>
+                    <div className="empty-step"><span>02</span><p>{lang === "bn" ? "প্রতিদিন দৈনিক লগে ঝাঁকের অবস্থা লিখুন।" : "Log the flock daily — birds, feed, water and temperature."}</p></div>
+                    <div className="empty-step"><span>03</span><p>{lang === "bn" ? "ওজন, খরচ ও বিক্রি যোগ করলেই ড্যাশবোর্ড পূর্ণ হবে।" : "Add weights, expenses and sales to fill the dashboard."}</p></div>
                   </div>
                   <button className="button button-primary button-large" onClick={() => openNew("batch")}><Plus size={17} /> {s.addBatch}</button>
                   <div><button className="text-button" onClick={() => setActiveView("guide")}>{s.readWorkbookNotes} <span>→</span></button></div>

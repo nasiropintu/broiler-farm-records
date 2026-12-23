@@ -1,4 +1,4 @@
-const CACHE_NAME = "shedline-pwa-v1.4.0";
+const CACHE_NAME = "shedline-pwa-v2.0.1";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,10 @@ const CORE_ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",
+  "./fonts/SolaimanLipi-Thin.ttf",
+  "./fonts/SolaimanLipi-Normal.ttf",
+  "./fonts/SolaimanLipi.ttf",
+  "./fonts/SolaimanLipi-Bold.ttf",
 ];
 
 self.addEventListener("install", (event) => {

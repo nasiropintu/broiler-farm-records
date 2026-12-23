@@ -4,8 +4,8 @@
   "description": "Batch-linked broiler farm recordkeeping ledger for daily logs, feed, health, mortality, weights, expenses, and sales.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#FAF8F5",
-  "theme_color": "#34424D",
+  "background_color": "#F4F6F8",
+  "theme_color": "#0F171A",
   "icons": [
     {
       "src": "./icon-192.png",
