@@ -674,6 +674,13 @@ textarea.form-control { min-height: 76px; resize: vertical; line-height: 1.5; }
 .sheets-steps li { padding: 3px 0; }
 .sheets-actions { flex-wrap: wrap; gap: 12px; }
 .sheets-error { margin: 12px 0; }
+.sheets-status { display: flex; align-items: center; gap: 9px; width: fit-content; max-width: 100%; margin: 14px 0; padding: 9px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--slate-700); background: var(--paper); font-size: 11px; font-weight: 650; line-height: 1.4; }
+.sheets-status svg { flex: 0 0 auto; }
+.sheets-status.status-success { color: var(--green); border-color: color-mix(in srgb, var(--green) 28%, var(--border)); background: var(--green-pale); }
+.sheets-status.status-error { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 28%, var(--border)); background: var(--rose-pale); }
+.sheets-status.status-syncing { color: var(--copper-dark); border-color: color-mix(in srgb, var(--copper) 32%, var(--border)); background: var(--copper-pale); }
+.sheets-status.status-setup, .sheets-status.status-unsaved { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 30%, var(--border)); background: var(--amber-pale); }
+.sheets-status-spin { animation: spin .9s linear infinite; }
 @media (max-width: 480px) {
   .editor-group { margin: 12px 14px; }
   .editor-group .form-grid { padding: 10px 12px 12px; }
