@@ -56,6 +56,9 @@ jobs:
       - name: Generate Capacitor Android project
         run: pnpm exec cap add android
 
+      - name: Set Android app version
+        run: node scripts/sync-android-version.mjs
+
       - name: Generate Android app icons and splash screens
         run: pnpm exec capacitor-assets generate --android
 

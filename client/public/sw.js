@@ -1,4 +1,4 @@
-const CACHE_NAME = "shedline-pwa-v1";
+const CACHE_NAME = "shedline-pwa-v1.2.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
