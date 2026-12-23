@@ -37,7 +37,6 @@ export type RegisterDefinition = {
   fields: readonly FieldDefinition[];
 };
 
-const batchChoices = ["BR-2026-01"] as const;
 const eventChoices = ["Death", "Culling"] as const;
 const feedTransactions = ["Purchase", "Issue", "Adjustment"] as const;
 export const FIXED_EXPENSE_CATEGORIES = ["Rent", "Salaries", "Utilities", "Repairs", "Insurance", "Licenses", "Loan interest", "Other"] as const;
@@ -93,7 +92,7 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
     summaryKeys: ["date", "batchId", "birdAgeDays", "closingLiveBirds", "feedUsedKg"],
     fields: [
       f("date", "Date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
+      f("batchId", "Batch ID", "select", undefined, { required: true }),
       f("birdAgeDays", "Bird age (days)", "number", undefined, { step: "1" }),
       f("openingLiveBirds", "Opening live birds", "number", undefined, { step: "1" }),
       f("deathsToday", "Deaths today", "number", undefined, { step: "1" }),
@@ -121,7 +120,7 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
     summaryKeys: ["date", "batchId", "transactionType", "feedType", "quantityInKg", "quantityOutKg", "closingStockKg"],
     fields: [
       f("date", "Date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
+      f("batchId", "Batch ID", "select", undefined, { required: true }),
       f("transactionType", "Transaction type", "select", feedTransactions, { required: true }),
       f("feedType", "Feed type / phase", "text", undefined, { required: true }),
       f("supplier", "Supplier", "text"),
@@ -185,7 +184,7 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
     summaryKeys: ["date", "batchId", "event", "numberOfBirds", "suspectedCause"],
     fields: [
       f("date", "Date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
+      f("batchId", "Batch ID", "select", undefined, { required: true }),
       f("birdAgeDays", "Bird age (days)", "number", undefined, { step: "1" }),
       f("event", "Event", "select", eventChoices, { required: true }),
       f("numberOfBirds", "Number of birds", "number", undefined, { required: true, step: "1" }),
@@ -207,7 +206,7 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
     summaryKeys: ["date", "batchId", "recordType", "treatment", "withdrawalEndDate"],
     fields: [
       f("date", "Date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
+      f("batchId", "Batch ID", "select", undefined, { required: true }),
       f("birdAgeDays", "Bird age (days)", "number", undefined, { step: "1" }),
       f("recordType", "Record type", "select", healthTypes, { required: true }),
       f("treatment", "Vaccine / medicine / treatment", "text", undefined, { required: true }),
@@ -234,7 +233,7 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
     summaryKeys: ["date", "batchId", "birdAgeDays", "sampleSizeBirds", "averageWeightKg"],
     fields: [
       f("date", "Date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
+      f("batchId", "Batch ID", "select", undefined, { required: true }),
       f("birdAgeDays", "Bird age (days)", "number", undefined, { step: "1" }),
       f("sampleSizeBirds", "Sample size (birds)", "number", undefined, { required: true, step: "1" }),
       f("totalSampleWeightKg", "Total sample weight (kg)", "number", undefined, { required: true, step: "0.001" }),
@@ -256,7 +255,7 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
     summaryKeys: ["saleDate", "batchId", "buyer", "birdsSold", "netAmount", "amountDue"],
     fields: [
       f("saleDate", "Sale date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
+      f("batchId", "Batch ID", "select", undefined, { required: true }),
       f("buyer", "Buyer / customer", "text", undefined, { required: true }),
       f("birdsSold", "Birds sold", "number", undefined, { step: "1" }),
       f("liveWeightSoldKg", "Live weight sold (kg)", "number", undefined, { required: true, step: "0.01" }),
@@ -416,7 +415,7 @@ export function enrichFarmRecords(records: FarmRecord[]): FarmRecord[] {
     .sort((a, b) => (b.recordDate ?? "").localeCompare(a.recordDate ?? "") || b.id - a.id);
 }
 
-export const STARTER_BATCH_ID = batchChoices[0];
+export const STARTER_BATCH_ID = "BR-2026-01";
 
 // Older expense rows were always batch-linked and used quantity and unit cost.
 export function expenseScope(data: FarmRecordData): "Fixed" | "Batch" {
