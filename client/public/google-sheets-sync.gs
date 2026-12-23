@@ -1,7 +1,8 @@
 // Paste the spreadsheet ID from its URL between the two slashes around /edit.
 const SPREADSHEET_ID = "PASTE_SPREADSHEET_ID";
 const SHEET_NAME = "Shedline Records";
-const BASE_COLUMNS = ["Device ID", "Record key", "Batch ID", "Record type", "Record date", "Updated at"];
+const LEGACY_COLUMNS = ["Device ID", "Record key", "Batch ID", "Record type", "Record date", "Updated at"];
+const BASE_COLUMNS = LEGACY_COLUMNS.concat(["Recorder ID", "Recorder name"]);
 
 function jsonResponse(value) {
   return ContentService.createTextOutput(JSON.stringify(value))
@@ -14,6 +15,8 @@ function doPost(event) {
     const payload = JSON.parse(event.postData.contents);
     if (payload.version !== 1 || typeof payload.deviceId !== "string" ||
         !payload.deviceId.trim() || payload.deviceId.length > 80 ||
+        typeof payload.recorderId !== "string" || !payload.recorderId.trim() || payload.recorderId.length > 80 ||
+        typeof payload.recorderName !== "string" || !payload.recorderName.trim() || payload.recorderName.length > 120 ||
         !Array.isArray(payload.rows) || payload.rows.length > 100) {
       throw new Error("Invalid sync request.");
     }
@@ -29,18 +32,34 @@ function doPost(event) {
     const book = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = book.getSheetByName(SHEET_NAME) || book.insertSheet(SHEET_NAME);
     const values = sheet.getDataRange().getValues();
-    const headers = values[0].some(function(value) { return value !== ""; })
+    let headers = values[0].some(function(value) { return value !== ""; })
       ? values[0].map(String) : BASE_COLUMNS.slice();
+    const legacyHeader = LEGACY_COLUMNS.every(function(name, index) { return headers[index] === name; });
+    let migrateRecorderColumns = false;
+    if (legacyHeader && headers[LEGACY_COLUMNS.length] !== "Recorder ID") {
+      headers.splice(LEGACY_COLUMNS.length, 0, "Recorder ID", "Recorder name");
+      migrateRecorderColumns = true;
+    } else if (legacyHeader && headers[LEGACY_COLUMNS.length] === "Recorder ID" &&
+        headers[LEGACY_COLUMNS.length + 1] !== "Recorder name") {
+      headers.splice(LEGACY_COLUMNS.length + 1, 0, "Recorder name");
+      migrateRecorderColumns = true;
+    }
     if (BASE_COLUMNS.some(function(name, index) { return headers[index] !== name; })) {
       throw new Error("The Shedline Records header has been changed.");
     }
+    const rows = values.length > 1 ? values.slice(1).map(function(row) {
+      const copy = migrateRecorderColumns
+        ? row.slice(0, LEGACY_COLUMNS.length).concat(["", ""], row.slice(LEGACY_COLUMNS.length))
+        : row.slice();
+      while (copy.length < headers.length) copy.push("");
+      return copy;
+    }) : [];
     payload.rows.forEach(function(row) {
       Object.keys(row.data).forEach(function(key) {
         const column = "data." + key;
         if (headers.indexOf(column) < 0) headers.push(column);
       });
     });
-    const rows = values.length > 1 ? values.slice(1) : [];
     const index = new Map();
     rows.forEach(function(row, position) {
       index.set(JSON.stringify([String(row[0]), String(row[1])]), position);
@@ -50,7 +69,7 @@ function doPost(event) {
       const position = index.get(key);
       if (position !== undefined && String(rows[position][5] || "") > row.updatedAt) return;
       const output = [payload.deviceId, row.recordKey, row.batchId || "", row.recordType,
-        row.recordDate || "", row.updatedAt];
+        row.recordDate || "", row.updatedAt, payload.recorderId, payload.recorderName];
       for (let i = BASE_COLUMNS.length; i < headers.length; i++) {
         const value = row.data[headers[i].slice(5)];
         output.push(typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : "");

@@ -1,6 +1,6 @@
 import type { FarmRecord } from "@shared/farmRecords";
 
-export type SheetsSettings = { endpoint: string; deviceId: string; lastSync: string };
+export type SheetsSettings = { endpoint: string; deviceId: string; recorderId: string; recorderName: string; lastSync: string };
 const SETTINGS_KEY = "shedline-sheets-sync-v1";
 
 function newDeviceId() {
@@ -11,9 +11,17 @@ function newDeviceId() {
 export function loadSheetsSettings(): SheetsSettings {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<SheetsSettings>;
-    return { endpoint: saved.endpoint ?? "", deviceId: saved.deviceId || newDeviceId(), lastSync: saved.lastSync ?? "" };
+    const deviceId = saved.deviceId || newDeviceId();
+    return {
+      endpoint: saved.endpoint ?? "",
+      deviceId,
+      recorderId: saved.recorderId || `recorder-${deviceId.slice(-8)}`,
+      recorderName: saved.recorderName ?? "",
+      lastSync: saved.lastSync ?? "",
+    };
   } catch {
-    return { endpoint: "", deviceId: newDeviceId(), lastSync: "" };
+    const deviceId = newDeviceId();
+    return { endpoint: "", deviceId, recorderId: `recorder-${deviceId.slice(-8)}`, recorderName: "", lastSync: "" };
   }
 }
 
@@ -43,15 +51,19 @@ export async function syncToSheets(
 ) {
   const endpoint = settings.endpoint.trim();
   const deviceId = settings.deviceId.trim();
+  const recorderId = settings.recorderId.trim();
+  const recorderName = settings.recorderName.trim();
   if (!isSheetsEndpoint(endpoint)) throw new Error("Enter the deployed Apps Script /exec URL.");
   if (!deviceId || deviceId.length > 80) throw new Error("Enter a device ID of up to 80 characters.");
+  if (!recorderId || recorderId.length > 80) throw new Error("Enter a recorder ID of up to 80 characters.");
+  if (!recorderName || recorderName.length > 120) throw new Error("Enter a recorder name of up to 120 characters.");
   let written = 0;
   for (let start = 0; start < records.length; start += 100) {
     const rows = records.slice(start, start + 100).map(sheetsRow);
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ version: 1, deviceId, rows }),
+      body: JSON.stringify({ version: 1, deviceId, recorderId, recorderName, rows }),
       redirect: "follow",
     });
     if (!response.ok) throw new Error(`Google Sheets returned HTTP ${response.status}.`);

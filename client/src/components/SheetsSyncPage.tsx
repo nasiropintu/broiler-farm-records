@@ -17,11 +17,21 @@ export function SheetsSyncPage({ lang, records }: { lang: Lang; records: FarmRec
   const selected = batch ? records.filter(row => row.batchId === batch || (row.recordType === "batch" && row.data.batchId === batch)) : records;
   const scriptUrl = `${import.meta.env.BASE_URL}google-sheets-sync.gs`;
   const save = () => {
-    if (!isSheetsEndpoint(settings.endpoint) || !settings.deviceId.trim() || settings.deviceId.trim().length > 80) {
-      setError(bn ? "সঠিক ওয়েব অ্যাপ URL ও ডিভাইস আইডি দিন।" : "Enter a valid web app URL and a device ID of up to 80 characters.");
+    if (!isSheetsEndpoint(settings.endpoint) || !settings.deviceId.trim() || settings.deviceId.trim().length > 80 ||
+      !settings.recorderId.trim() || settings.recorderId.trim().length > 80 ||
+      !settings.recorderName.trim() || settings.recorderName.trim().length > 120) {
+      setError(bn
+        ? "সঠিক ওয়েব অ্যাপ URL, ডিভাইস আইডি, রেকর্ডার আইডি এবং রেকর্ডারের নাম দিন।"
+        : "Enter a valid web app URL, device ID, recorder ID and recorder name.");
       return false;
     }
-    const cleaned = { ...settings, endpoint: settings.endpoint.trim(), deviceId: settings.deviceId.trim() };
+    const cleaned = {
+      ...settings,
+      endpoint: settings.endpoint.trim(),
+      deviceId: settings.deviceId.trim(),
+      recorderId: settings.recorderId.trim(),
+      recorderName: settings.recorderName.trim(),
+    };
     try {
       saveSheetsSettings(cleaned);
       setSettings(cleaned);
@@ -40,7 +50,14 @@ export function SheetsSyncPage({ lang, records }: { lang: Lang; records: FarmRec
     setError("");
     try {
       await syncToSheets(settings, selected, setProgress);
-      const updated = { ...settings, endpoint: settings.endpoint.trim(), deviceId: settings.deviceId.trim(), lastSync: new Date().toISOString() };
+      const updated = {
+        ...settings,
+        endpoint: settings.endpoint.trim(),
+        deviceId: settings.deviceId.trim(),
+        recorderId: settings.recorderId.trim(),
+        recorderName: settings.recorderName.trim(),
+        lastSync: new Date().toISOString(),
+      };
       saveSheetsSettings(updated);
       setSettings(updated);
       toast.success(bn ? "Google Sheets-এ পাঠানো হয়েছে" : "Synced to Google Sheets");
@@ -66,7 +83,7 @@ export function SheetsSyncPage({ lang, records }: { lang: Lang; records: FarmRec
       ? { kind: "error", Icon: AlertCircle, text: bn ? "সিঙ্ক ব্যর্থ" : "Sync failed" }
       : settingsDirty
         ? { kind: "unsaved", Icon: CircleDot, text: bn ? "সেটিংসে অসংরক্ষিত পরিবর্তন" : "Settings have unsaved changes" }
-        : !isSheetsEndpoint(settings.endpoint)
+        : !isSheetsEndpoint(settings.endpoint) || !settings.recorderId.trim() || !settings.recorderName.trim()
           ? { kind: "setup", Icon: CircleDot, text: bn ? "সেটআপ সম্পূর্ণ করুন" : "Setup required" }
           : settings.lastSync
             ? { kind: "success", Icon: CheckCircle2, text: `${bn ? "সর্বশেষ সফল সিঙ্ক" : "Last successful sync"} · ${new Date(settings.lastSync).toLocaleString(bn ? "bn-BD" : "en-GB")}` }
@@ -76,7 +93,7 @@ export function SheetsSyncPage({ lang, records }: { lang: Lang; records: FarmRec
     <div className="page-heading"><div>
       <p className="eyebrow">{bn ? "ডেটা সংযোগ" : "DATA CONNECTION"}</p>
       <h1>Google Sheets {bn ? "সিঙ্ক" : "sync"}</h1>
-      <p className="page-subtitle">{bn ? "ডিভাইস ও ব্যাচ আইডি অনুযায়ী রেকর্ড শিটে পাঠান।" : "Send records to a spreadsheet with device and batch IDs."}</p>
+      <p className="page-subtitle">{bn ? "একাধিক অবদানকারীর রেকর্ডার পরিচয়সহ ব্যাচের রেকর্ড শিটে পাঠান।" : "Send batch records to a shared sheet with each contributor’s recorder details."}</p>
     </div></div>
     <section className="panel summary-panel sheets-panel">
       <div className="panel-heading"><h2>{bn ? "সংযোগ সেটআপ" : "Connection setup"}</h2><span className="panel-icon"><Sheet size={18} /></span></div>
@@ -87,8 +104,14 @@ export function SheetsSyncPage({ lang, records }: { lang: Lang; records: FarmRec
         <label className="form-field">{bn ? "ডিভাইস আইডি" : "Device ID"}
           <input className="form-control" disabled={busy} value={settings.deviceId} maxLength={80} onChange={e => { setSettings({ ...settings, deviceId: e.target.value }); setSettingsDirty(true); setError(""); }} />
         </label>
+        <label className="form-field">{bn ? "রেকর্ডার আইডি" : "Recorder ID"}
+          <input className="form-control" disabled={busy} value={settings.recorderId} maxLength={80} onChange={e => { setSettings({ ...settings, recorderId: e.target.value }); setSettingsDirty(true); setError(""); }} placeholder={bn ? "যেমন: REC-001" : "For example, REC-001"} />
+        </label>
+        <label className="form-field">{bn ? "রেকর্ডারের নাম" : "Recorder name"}
+          <input className="form-control" disabled={busy} value={settings.recorderName} maxLength={120} onChange={e => { setSettings({ ...settings, recorderName: e.target.value }); setSettingsDirty(true); setError(""); }} placeholder={bn ? "যেমন: আব্দুল করিম" : "For example, Alex Rahman"} />
+        </label>
       </div>
-      <p className="expense-muted">{bn ? "এই আইডি এই ব্রাউজারে থাকে। প্রতিটি ডিভাইসে আলাদা আইডি ব্যবহার করুন।" : "This ID stays in this browser. Use a different ID on each device."}</p>
+      <p className="expense-muted">{bn ? "ডিভাইস আইডি সিঙ্ক উৎস চিহ্নিত করে। রেকর্ডার আইডি ও নাম প্রতিটি জমা দেওয়া রেকর্ডে লেখা হয়। একাধিক ব্যক্তি একই ব্যাচে অবদান রাখতে পারেন।" : "The device ID identifies the sync source. Recorder ID and name are written on every submitted row. Different people can contribute to the same batch."}</p>
       <button className="button button-secondary" disabled={busy} onClick={() => { if (save()) toast.success(bn ? "সেটিংস সংরক্ষিত" : "Settings saved"); }}><Check size={16} /> {bn ? "সেটিংস সংরক্ষণ" : "Save settings"}</button>
     </section>
     <section className="panel summary-panel sheets-panel">
@@ -117,12 +140,13 @@ export function SheetsSyncPage({ lang, records }: { lang: Lang; records: FarmRec
         <li>{bn ? "Extensions → Apps Script খুলে নিচের স্ক্রিপ্ট পেস্ট করুন। SPREADSHEET_ID-তে ID বসান।" : "Open Extensions → Apps Script. Paste the script below and replace SPREADSHEET_ID with your sheet ID."}</li>
         <li>{bn ? "Deploy → New deployment → Web app নির্বাচন করে deploy করুন। Execute as: Me, access: Anyone নির্বাচন করুন।" : "Choose Deploy → New deployment → Web app. Set Execute as to Me and access to Anyone, then deploy."}</li>
         <li>{bn ? "পাওয়া /exec URL উপরে দিন, তারপর সিঙ্ক করুন।" : "Paste the resulting /exec URL above, save settings and sync."}</li>
+        <li>{bn ? "প্রতিটি অবদানকারীর আলাদা রেকর্ডার আইডি ও নাম দিন।" : "Each contributor should enter their own recorder ID and name."}</li>
       </ol>
       <div className="row-actions sheets-actions">
         <button className="button button-secondary" onClick={() => void copyScript()}><Copy size={16} /> {bn ? "স্ক্রিপ্ট কপি" : "Copy script"}</button>
         <a className="text-button" href={scriptUrl} target="_blank" rel="noreferrer">{bn ? "স্ক্রিপ্ট দেখুন" : "View script"}</a>
       </div>
-      <p className="expense-muted">{bn ? "এই সেটআপে গোপন কী নেই। ওয়েব অ্যাপ URL পাওয়া যে কেউ শিটে লিখতে পারে।" : "This setup uses no secret key. Anyone with the web app URL can write to the sheet."}</p>
+      <p className="expense-muted">{bn ? "এই সেটআপে গোপন কী নেই। URL পাওয়া যে কেউ শিটে লিখতে পারে, তাই কেবল অনুমোদিত অবদানকারীদের URL দিন।" : "This setup uses no secret key. Anyone with the URL can write to the sheet, so share it only with intended contributors."}</p>
     </section>
   </section>;
 }
