@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { RECORD_TYPES, REGISTER_DEFINITIONS, type FarmRecordData, type RecordType } from "../shared/farmRecords";
+import { RECORD_TYPES, REGISTER_DEFINITIONS, validateExpenseData, type FarmRecordData, type RecordType } from "../shared/farmRecords";
 import { getDb } from "./db";
 import { farmRecords } from "../drizzle/schema";
 import { COOKIE_NAME } from "@shared/const";
@@ -18,6 +18,7 @@ const saveInput = z.object({
 });
 
 function normalizeRecordData(recordType: RecordType, raw: Record<string, unknown>): FarmRecordData {
+  if (recordType === "expense") raw = { ...raw, expenseScope: raw.expenseScope || "Batch" };
   const definition = REGISTER_DEFINITIONS[recordType];
   const normalized: FarmRecordData = {};
   for (const field of definition.fields) {
@@ -82,6 +83,10 @@ export const appRouter = router({
     save: protectedProcedure.input(saveInput).mutation(async ({ ctx, input }) => {
       const db = getDbOrThrow(await getDb());
       const data = normalizeRecordData(input.recordType, input.data);
+      if (input.recordType === "expense") {
+        const error = validateExpenseData(data);
+        if (error) throw new TRPCError({ code: "BAD_REQUEST", message: error });
+      }
       const batchId = typeof data.batchId === "string" ? data.batchId : null;
       const dateValue = data[REGISTER_DEFINITIONS[input.recordType].dateKey];
       const recordDate = typeof dateValue === "string" ? dateValue : null;

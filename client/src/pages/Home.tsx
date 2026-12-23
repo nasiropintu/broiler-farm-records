@@ -11,6 +11,9 @@ import {
 import { trpc } from "@/lib/trpc";
 import {
   enrichFarmRecords,
+  expenseScope,
+  FIXED_EXPENSE_CATEGORIES,
+  BATCH_EXPENSE_CATEGORIES,
   REGISTER_DEFINITIONS,
   type FarmRecord,
   type FarmRecordData,
@@ -18,6 +21,7 @@ import {
   type FieldDefinition,
   type RecordType,
 } from "@shared/farmRecords";
+import { expenseLabels } from "@/lib/expenseLabels";
 import { ManagementPlanPage } from "@/components/ManagementPlanPage";
 import {
   getFieldDisplay,
@@ -68,6 +72,7 @@ const icons: Record<RecordType, LucideIcon> = {
   dailyLog: ClipboardList,
   feedStock: Wheat,
   expense: Receipt,
+  expenseCategory: Receipt,
   mortality: Skull,
   health: HeartPulse,
   weightSample: Scale,
@@ -90,8 +95,9 @@ const numericKeys = new Set([
   "totalPurchaseValue", "closingStockKg", "quantity", "unitCostTaka", "totalAmount", "numberOfBirds",
   "withdrawalPeriodDays", "costTaka", "sampleSizeBirds", "totalSampleWeightKg", "averageWeightKg",
   "lowestWeightKg", "highestWeightKg", "birdsSold", "liveWeightSoldKg", "pricePerKgTaka", "grossSaleValue",
-  "otherDeductionsTaka", "netAmount", "cashReceivedTaka", "amountDue", "unitPriceTaka", "totalCostTaka",
+  "otherDeductionsTaka", "netAmount", "cashReceivedTaka", "amountDue", "unitPriceTaka", "totalCostTaka", "expenseAmountTaka", "amountPaidTaka", "outstandingTaka",
   "ageAtPlacementDays", "purchasePricePerChick", "transportTaka", "finalBirdsSold", "totalLiveWeightSoldKg",
+  "expenseAmountTaka", "amountPaidTaka", "outstandingTaka",
 ]);
 const moneyKeys = new Set([
   "purchasePricePerChick", "transportTaka", "unitPricePerKg", "totalPurchaseValue", "unitCostTaka", "totalAmount",
@@ -145,7 +151,7 @@ export default function Home() {
   const s = UI_STRINGS[lang];
   const [activeView, setActiveView] = useState<View>("dashboard");
   const [selectedBatch, setSelectedBatch] = useState("");
-  const [modal, setModal] = useState<{ type: RecordType; record?: FarmRecord; initialDate?: string } | null>(null);
+  const [modal, setModal] = useState<{ type: RecordType; record?: FarmRecord; initialDate?: string; scope?: "Fixed" | "Batch" } | null>(null);
   const [searchText, setSearchText] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -203,12 +209,12 @@ export default function Home() {
   }, [batches, selectedBatch]);
 
   const openNew = (type: RecordType, initialDate?: string) => {
-    if (type !== "batch" && batches.length === 0) {
+    if (type !== "batch" && type !== "expenseCategory" && type !== "expense" && batches.length === 0) {
       setActiveView("batch");
       toast.message(s.toastCreateBatchFirst);
       return;
     }
-    setModal({ type, initialDate });
+    setModal({ type, initialDate, ...(type === "expense" ? { scope: batches.length ? "Batch" : "Fixed" } : {}) });
   };
 
   const saveRecord = async (type: RecordType, data: RecordDraft, id?: number) => {
@@ -300,7 +306,7 @@ export default function Home() {
           <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => setActiveView("dashboard")} />
           <NavButton icon={CalendarDays} label={s.calendarNav} active={activeView === "calendar"} onClick={() => setActiveView("calendar")} />
           <div className="nav-caption register-caption">{s.registers}</div>
-          {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).map(type => {
+          {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).filter(type => type !== "expenseCategory").map(type => {
             const Icon = icons[type];
             return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => setActiveView(type)} />;
           })}
@@ -344,7 +350,7 @@ export default function Home() {
         {mobileMenuOpen && <div className="mobile-nav-popover">
           <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => { setActiveView("dashboard"); setMobileMenuOpen(false); }} />
           <NavButton icon={CalendarDays} label={s.calendarNav} active={activeView === "calendar"} onClick={() => { setActiveView("calendar"); setMobileMenuOpen(false); }} />
-          {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).map(type => {
+          {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).filter(type => type !== "expenseCategory").map(type => {
             const Icon = icons[type];
             return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => { setActiveView(type); setMobileMenuOpen(false); }} />;
           })}
@@ -368,6 +374,20 @@ export default function Home() {
             <Dashboard lang={lang} records={records} batches={batches} selectedBatch={selectedBatch} onBatchChange={setSelectedBatch} onAdd={openNew} onNavigate={setActiveView} />
           ) : activeView === "calendar" ? (
             <ManagementPlanPage lang={lang} batches={batches} selectedBatch={selectedBatch} onBatchChange={setSelectedBatch} onLogDaily={date => openNew("dailyLog", date)} />
+          ) : activeView === "expense" ? (
+            <ExpenseWorkspace
+              lang={lang} records={records} batches={batches}
+              onAdd={scope => {
+                if (scope === "Batch" && !batches.length) {
+                  setActiveView("batch");
+                  toast.message(s.toastCreateBatchFirst);
+                } else setModal({ type: "expense", scope });
+              }}
+              onCategory={() => setModal({ type: "expenseCategory" })}
+              onEdit={record => setModal({ type: record.recordType, record })}
+              onDelete={record => void deleteRecord(record)}
+              onNavigateBatch={() => setActiveView("batch")}
+            />
           ) : activeView === "guide" ? (
             <TrackerGuide lang={lang} />
           ) : (
@@ -397,6 +417,7 @@ export default function Home() {
         type={modal.type}
         record={modal.record}
         initialDate={modal.initialDate}
+        initialScope={modal.scope}
         batches={batches}
         records={records}
         saving={localMode ? localSaving : saveMutation.isPending}
@@ -500,6 +521,150 @@ function Dashboard({ lang, records, batches, selectedBatch, onBatchChange, onAdd
     </div>
 
     <DashboardNotes lang={lang} />
+  </section>;
+}
+
+type ExpenseTab = "overview" | "fixed" | "batch" | "setup";
+
+function ExpenseWorkspace({ lang, records, batches, onAdd, onCategory, onEdit, onDelete, onNavigateBatch }: {
+  lang: Lang;
+  records: FarmRecord[];
+  batches: BatchChoice[];
+  onAdd: (scope: "Fixed" | "Batch") => void;
+  onCategory: () => void;
+  onEdit: (record: FarmRecord) => void;
+  onDelete: (record: FarmRecord) => void;
+  onNavigateBatch: () => void;
+}) {
+  const t = expenseLabels(lang);
+  const [tab, setTab] = useState<ExpenseTab>("overview");
+  const [month, setMonth] = useState("");
+  const [batch, setBatch] = useState("");
+  const [search, setSearch] = useState("");
+  const expenses = records.filter(row => row.recordType === "expense");
+  const period = expenses.filter(row => !month || row.recordDate?.startsWith(month));
+  const fixed = period.filter(row => expenseScope(row.data) === "Fixed");
+  const batchRows = period.filter(row => expenseScope(row.data) === "Batch");
+  const sum = (rows: FarmRecord[], key: string) => amount(rows.map(row => row.data), key);
+  const total = sum(period, "totalAmount");
+  const outstanding = sum(period, "outstandingTaka");
+  const money = (value: number) => showValue("totalAmount", value, lang);
+  const selected = (tab === "fixed" ? fixed : batchRows).filter(row =>
+    (tab !== "batch" || !batch || row.batchId === batch) &&
+    (!search.trim() || Object.values(row.data).join(" ").toLowerCase().includes(search.trim().toLowerCase()))
+  );
+  const categories = records.filter(row => row.recordType === "expenseCategory");
+  const breakdown = Array.from(period.reduce((map, row) => {
+    const name = String(row.data.category || "Other");
+    map.set(name, (map.get(name) ?? 0) + Number(row.data.totalAmount ?? 0));
+    return map;
+  }, new Map<string, number>())).sort((a, b) => b[1] - a[1]);
+  const exportCsv = () => {
+    const keys = ["date", "expenseScope", "batchId", "category", "description", "supplierPaidTo", "frequency",
+      "quantity", "unit", "unitCostTaka", "totalAmount", "paid", "amountPaidTaka", "outstandingTaka",
+      "dueDate", "paymentMethod", "receiptReference", "notes"];
+    const cell = (value: unknown) => {
+      let text = String(value ?? "");
+      if (/^[=+@\-\t\r]/.test(text) && typeof value !== "number") text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const rows = tab === "overview" ? period : selected;
+    const csv = [keys.map(cell).join(","), ...rows.map(row => keys.map(key => cell(row.data[key])).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `farm-expenses-${tab}-${month || "all"}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const tabs: { id: ExpenseTab; label: string }[] = [
+    { id: "overview", label: t.overview }, { id: "fixed", label: t.fixed },
+    { id: "batch", label: t.batch }, { id: "setup", label: t.setup },
+  ];
+  return <section className="page-content expense-workspace">
+    <div className="page-heading">
+      <div><p className="eyebrow">{t.eyebrow}</p><h1>{t.title}</h1><p className="page-subtitle">{t.subtitle}</p></div>
+      {tab !== "setup" && <button className="button button-primary" onClick={() => onAdd(tab === "fixed" || (tab === "overview" && !batches.length) ? "Fixed" : "Batch")}>
+        <Plus size={17} /> {tab === "fixed" || (tab === "overview" && !batches.length) ? t.addFixed : t.addBatch}
+      </button>}
+      {tab === "setup" && <button className="button button-primary" onClick={onCategory}><Plus size={17} /> {t.addCategory}</button>}
+    </div>
+    <div className="expense-tabs" role="tablist" aria-label={t.title}>
+      {tabs.map(item => <button key={item.id} role="tab" aria-selected={tab === item.id} className={tab === item.id ? "selected" : ""} onClick={() => { setTab(item.id); setSearch(""); }}>{item.label}</button>)}
+    </div>
+    {tab !== "setup" && <div className="expense-period">
+      <label>{t.month} <input type="month" value={month} onChange={event => setMonth(event.target.value)} /></label>
+      {month && <button className="text-button" onClick={() => setMonth("")}>{t.allTime}</button>}
+      {!month && <span>{t.allTime}</span>}
+      <button className="button button-secondary expense-export" onClick={exportCsv}><Download size={15} /> {t.export}</button>
+    </div>}
+    {tab === "overview" && <>
+      <p className="expense-muted">{t.allocation}</p>
+      <div className="metric-grid expense-metrics">
+        <MetricCard label={t.total} value={money(total)} note={month || t.allTime} icon={Receipt} tone="copper" />
+        <MetricCard label={t.paid} value={money(total - outstanding)} note={t.paid} icon={Check} tone="green" />
+        <MetricCard label={t.outstanding} value={money(outstanding)} note={t.outstanding} icon={CalendarDays} tone="rose" />
+      </div>
+      <div className="dashboard-columns">
+        <section className="panel summary-panel">
+          <div className="panel-heading"><h2>{t.breakdown}</h2></div>
+          {breakdown.length ? <div className="summary-table">{breakdown.map(([name, value]) =>
+            <SummaryRow key={name} label={translateOption(name, lang)} value={money(value)} />
+          )}</div> : <p className="expense-muted">{t.noCosts}</p>}
+        </section>
+        <section className="panel summary-panel">
+          <div className="panel-heading"><h2>{t.overview}</h2></div>
+          <div className="summary-table">
+            <SummaryRow label={t.fixedTotal} value={money(sum(fixed, "totalAmount"))} />
+            <SummaryRow label={t.batchTotal} value={money(sum(batchRows, "totalAmount"))} />
+          </div>
+          <div className="action-list">
+            <QuickLink icon={Plus} label={t.addFixed} onClick={() => onAdd("Fixed")} />
+            <QuickLink icon={Plus} label={t.addBatch} onClick={() => onAdd("Batch")} />
+          </div>
+        </section>
+      </div>
+      {expenses.some(row => Number(row.data.outstandingTaka ?? 0) > 0) && <p className="register-footnote">{t.outstanding} · {money(outstanding)}</p>}
+    </>}
+    {(tab === "fixed" || tab === "batch") && <>
+      <p className="expense-muted">{tab === "fixed" ? t.fixedHelp : t.batchHelp}</p>
+      <div className="register-toolbar">
+        <label className="search-box"><Search size={17} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder={UI_STRINGS[lang].searchPlaceholder} /></label>
+        {tab === "batch" && <label className="filter-select"><span>{t.batchLabel}</span><select value={batch} onChange={event => setBatch(event.target.value)}>
+          <option value="">{UI_STRINGS[lang].allBatches}</option>
+          {batches.map(item => <option key={item.id} value={item.batchId}>{item.name}</option>)}
+        </select></label>}
+        <div className="record-count">{money(sum(selected, "totalAmount"))}</div>
+      </div>
+      {!selected.length ? <div className="empty-register"><h2>{t.noCosts}</h2>
+        {tab === "batch" && !batches.length
+          ? <button className="button button-secondary" onClick={onNavigateBatch}>{UI_STRINGS[lang].addBatch}</button>
+          : <button className="button button-secondary" onClick={() => onAdd(tab === "fixed" ? "Fixed" : "Batch")}><Plus size={16} /> {tab === "fixed" ? t.addFixed : t.addBatch}</button>}
+      </div> : <div className="records-surface">
+        <div className="desktop-table-scroll"><table className="records-table"><thead><tr>
+          {REGISTER_DEFINITIONS.expense.summaryKeys.map(key => <th key={key}>{labelFor("expense", key, lang)}</th>)}
+          <th>{UI_STRINGS[lang].actionsHeading}</th>
+        </tr></thead><tbody>{selected.map(row => <RecordRows key={row.id} lang={lang} type="expense" record={row} onEdit={() => onEdit(row)} onDelete={() => onDelete(row)} />)}</tbody></table></div>
+        <div className="mobile-record-list">{selected.map(row => <RecordCard key={row.id} lang={lang} type="expense" record={row} onEdit={() => onEdit(row)} onDelete={() => onDelete(row)} />)}</div>
+      </div>}
+    </>}
+    {tab === "setup" && <section className="panel summary-panel">
+      <div className="panel-heading"><h2>{t.categories}</h2></div><p className="expense-muted">{t.setupHelp}</p>
+      {(["Fixed", "Batch"] as const).map(scope => <div key={scope} className="expense-category-group">
+        <h3>{scope === "Fixed" ? t.fixed : t.batch}</h3>
+        <div className="summary-table">
+          {(scope === "Fixed" ? FIXED_EXPENSE_CATEGORIES : BATCH_EXPENSE_CATEGORIES).map(name =>
+            <SummaryRow key={name} label={translateOption(name, lang)} value={t.builtIn} />)}
+          {categories.filter(row => row.data.expenseScope === scope).map(row => <div className="summary-row" key={row.id}>
+            <span>{String(row.data.categoryName)} · {t.custom}</span>
+            <div className="row-actions">
+              <button className="small-icon-button" aria-label={UI_STRINGS[lang].editRecord} onClick={() => onEdit(row)}><Pencil size={15} /></button>
+              <button className="small-icon-button danger-icon" aria-label={UI_STRINGS[lang].deleteRecord} onClick={() => onDelete(row)}><X size={16} /></button>
+            </div>
+          </div>)}
+        </div>
+      </div>)}
+    </section>}
   </section>;
 }
 
@@ -621,11 +786,12 @@ function GuideCard({ number, title, text }: { number: string; title: string; tex
   return <article className="guide-card"><span>{number}</span><div><h2>{title}</h2><p>{text}</p></div></article>;
 }
 
-function RecordEditor({ lang, type, record, initialDate, batches, records, saving, onClose, onSave }: {
+function RecordEditor({ lang, type, record, initialDate, initialScope, batches, records, saving, onClose, onSave }: {
   lang: Lang;
   type: RecordType;
   record?: FarmRecord;
   initialDate?: string;
+  initialScope?: "Fixed" | "Batch";
   batches: BatchChoice[];
   records: FarmRecord[];
   saving: boolean;
@@ -644,7 +810,13 @@ function RecordEditor({ lang, type, record, initialDate, batches, records, savin
         ? (field.kind === "date" && field.required ? (initialDate || today()) : "")
         : saved;
     }
-    if (type !== "batch" && !initial.batchId && batches[0]) initial.batchId = batches[0].batchId;
+    if (type === "expenseCategory" && !initial.expenseScope) initial.expenseScope = "Fixed";
+    if (type === "expense") {
+      initial.expenseScope = record ? expenseScope(record.data) : (initialScope ?? "Batch");
+      initial.paid = record?.data.paid ?? "No";
+      if (initial.expenseScope === "Fixed") initial.batchId = "";
+    }
+    if (type !== "batch" && type !== "expenseCategory" && !initial.batchId && batches[0] && !(type === "expense" && initial.expenseScope === "Fixed")) initial.batchId = batches[0].batchId;
     return initial;
   });
   const [formError, setFormError] = useState("");
@@ -664,7 +836,18 @@ function RecordEditor({ lang, type, record, initialDate, batches, records, savin
     return enrichPreviewData(type, data, balance);
   }, [type, values, records, record?.id]);
 
-  const setValue = (key: string, value: string | number) => setValues(current => ({ ...current, [key]: value }));
+  const setValue = (key: string, value: string | number) => setValues(current => {
+    if (type === "expense" && key === "expenseScope") {
+      return { ...current, expenseScope: value, batchId: value === "Fixed" ? "" : (batches[0]?.batchId ?? ""), category: "" };
+    }
+    return { ...current, [key]: value };
+  });
+  const scope = values.expenseScope === "Fixed" ? "Fixed" : "Batch";
+  const categorySuggestions = Array.from(new Set([
+    ...(scope === "Fixed" ? FIXED_EXPENSE_CATEGORIES : BATCH_EXPENSE_CATEGORIES),
+    ...records.filter(row => row.recordType === "expenseCategory" && row.data.expenseScope === scope)
+      .map(row => String(row.data.categoryName ?? "")).filter(Boolean),
+  ]));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -680,11 +863,12 @@ function RecordEditor({ lang, type, record, initialDate, batches, records, savin
     <section className="record-modal" role="dialog" aria-modal="true" aria-labelledby="record-modal-title">
       <div className="modal-header"><div><p className="eyebrow">{record ? s.editEntry : s.newEntry}</p><h2 id="record-modal-title">{record ? s.editPrefix : s.addPrefix}{display.title.toLowerCase()}</h2><p>{display.description}</p></div><button className="icon-button modal-close" aria-label={s.closeEditor} onClick={onClose}><X size={19} /></button></div>
       <form onSubmit={event => void submit(event)}>
-        <div className="form-grid">{definition.fields.map(field => <FieldInput
+        <div className="form-grid">{definition.fields.filter(field => !(type === "expense" && field.key === "batchId" && scope === "Fixed")).map(field => <FieldInput
           key={field.key}
           lang={lang}
           type={type}
-          field={field}
+          field={type === "expense" && field.key === "batchId" ? { ...field, required: true } : field}
+          suggestions={type === "expense" && field.key === "category" ? categorySuggestions : undefined}
           value={field.computed ? derived[field.key] : values[field.key]}
           disabled={field.computed || (type === "batch" && field.key === "batchId" && Boolean(record))}
           batchOptions={field.key === "batchId" && type !== "batch" ? batches : undefined}
@@ -704,13 +888,14 @@ function enrichPreviewData(type: RecordType, values: FarmRecordData, feedBalance
   return deriveRecordData(type, values, feedBalance);
 }
 
-function FieldInput({ lang, type, field, value, disabled, batchOptions, onChange }: {
+function FieldInput({ lang, type, field, value, disabled, batchOptions, suggestions, onChange }: {
   lang: Lang;
   type: RecordType;
   field: FieldDefinition;
   value: unknown;
   disabled: boolean;
   batchOptions?: BatchChoice[];
+  suggestions?: string[];
   onChange: (value: string | number) => void;
 }) {
   const s = UI_STRINGS[lang];
@@ -730,8 +915,9 @@ function FieldInput({ lang, type, field, value, disabled, batchOptions, onChange
         {batchOptions ? batchOptions.map(batch => <option key={batch.id} value={batch.batchId}>{batch.name}</option>) : field.options?.map(option => <option value={option} key={option}>{translateOption(option, lang)}</option>)}
       </select>
     ) : (
-      <input id={id} className={className} type={field.kind === "number" ? "number" : field.kind === "date" ? "date" : "text"} value={valueString} onChange={event => onChange(field.kind === "number" && event.target.value !== "" ? Number(event.target.value) : event.target.value)} required={required} disabled={disabled} min={field.kind === "number" ? "0" : undefined} step={field.kind === "number" ? field.step ?? "any" : undefined} placeholder={field.placeholder} />
+      <input id={id} list={suggestions ? `${id}-options` : undefined} className={className} type={field.kind === "number" ? "number" : field.kind === "date" ? "date" : "text"} value={valueString} onChange={event => onChange(field.kind === "number" && event.target.value !== "" ? Number(event.target.value) : event.target.value)} required={required} disabled={disabled} min={field.kind === "number" ? "0" : undefined} step={field.kind === "number" ? field.step ?? "any" : undefined} placeholder={field.placeholder} />
     )}
+    {suggestions && <datalist id={`${id}-options`}>{suggestions.map(option => <option key={option} value={option}>{translateOption(option, lang)}</option>)}</datalist>}
     {fieldDisplay.help && <small className="field-hint">{fieldDisplay.help}</small>}
     {disabled && field.computed && <small className="computed-label">{s.calculated}</small>}
   </div>;

@@ -1,6 +1,7 @@
 import {
   RECORD_TYPES,
   REGISTER_DEFINITIONS,
+  validateExpenseData,
   type FarmRecord,
   type FarmRecordData,
   type RecordType,
@@ -53,6 +54,7 @@ function normalizeLocalRecordData(
   recordType: RecordType,
   raw: Record<string, unknown>,
 ): FarmRecordData {
+  if (recordType === "expense") raw = { ...raw, expenseScope: raw.expenseScope || "Batch" };
   const definition = REGISTER_DEFINITIONS[recordType];
   const normalized: FarmRecordData = {};
   for (const field of definition.fields) {
@@ -109,6 +111,10 @@ export function saveLocalRecord(input: {
 }): { id: number; success: true } {
   const rows = readStoredRecords();
   const data = normalizeLocalRecordData(input.recordType, input.data);
+  if (input.recordType === "expense") {
+    const error = validateExpenseData(data);
+    if (error) throw new Error(error);
+  }
   const batchId = typeof data.batchId === "string" ? data.batchId : null;
   const dateValue = data[REGISTER_DEFINITIONS[input.recordType].dateKey];
   const recordDate = typeof dateValue === "string" ? dateValue : null;
@@ -237,6 +243,10 @@ export function importLocalRecordsJson(rawJson: string): number {
         ? candidate.data
         : {}) as Record<string, unknown>,
     );
+    if (recordType === "expense") {
+      const error = validateExpenseData(data);
+      if (error) throw new Error(error);
+    }
     const batchId = typeof data.batchId === "string" ? data.batchId : null;
     const dateValue = data[REGISTER_DEFINITIONS[recordType].dateKey];
     const recordDate = typeof dateValue === "string" ? dateValue : null;

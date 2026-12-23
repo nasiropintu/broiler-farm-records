@@ -8,6 +8,7 @@ export const RECORD_TYPES = [
   "weightSample",
   "sale",
   "asset",
+  "expenseCategory",
 ] as const;
 
 export type RecordType = (typeof RECORD_TYPES)[number];
@@ -39,7 +40,10 @@ export type RegisterDefinition = {
 const batchChoices = ["BR-2026-01"] as const;
 const eventChoices = ["Death", "Culling"] as const;
 const feedTransactions = ["Purchase", "Issue", "Adjustment"] as const;
-const expenseCategories = ["Chicks", "Feed", "Medicine", "Vaccination", "Labor", "Transport", "Utilities", "Bedding", "Repairs", "Other"] as const;
+export const FIXED_EXPENSE_CATEGORIES = ["Rent", "Salaries", "Utilities", "Repairs", "Insurance", "Licenses", "Loan interest", "Other"] as const;
+export const BATCH_EXPENSE_CATEGORIES = ["Chicks", "Feed", "Medicine", "Vaccination", "Labor", "Transport", "Utilities", "Bedding", "Disinfection", "Repairs", "Other"] as const;
+export const EXPENSE_SCOPES = ["Fixed", "Batch"] as const;
+const frequencies = ["One-time", "Daily", "Weekly", "Monthly", "Quarterly", "Yearly"] as const;
 const paymentMethods = ["Cash", "Bank transfer", "Mobile payment", "Credit", "Other"] as const;
 const healthTypes = ["Vaccination", "Medicine", "Treatment", "Veterinary visit", "Advice"] as const;
 const routes = ["Drinking water", "Oral", "Injection", "Spray", "Topical", "Other"] as const;
@@ -133,23 +137,42 @@ export const REGISTER_DEFINITIONS: Record<RecordType, RegisterDefinition> = {
   expense: {
     type: "expense",
     title: "Expense register",
-    navLabel: "Expenses",
-    description: "Record batch-related costs, including small cash purchases.",
+    navLabel: "Expense tracking",
+    description: "Track fixed farm overhead and batch costs, including payments and outstanding balances.",
     dateKey: "date",
-    summaryKeys: ["date", "batchId", "category", "description", "totalAmount"],
+    summaryKeys: ["date", "expenseScope", "batchId", "category", "description", "totalAmount", "outstandingTaka"],
     fields: [
-      f("date", "Date", "date", undefined, { required: true }),
-      f("batchId", "Batch ID", "select", batchChoices, { required: true }),
-      f("category", "Category", "select", expenseCategories, { required: true }),
+      f("date", "Expense date", "date", undefined, { required: true }),
+      f("expenseScope", "Expense type", "select", EXPENSE_SCOPES, { required: true }),
+      f("batchId", "Batch ID", "select"),
+      f("category", "Category", "text", undefined, { required: true }),
       f("description", "Description / item", "text", undefined, { required: true }),
       f("supplierPaidTo", "Supplier / paid to", "text"),
+      f("frequency", "Frequency", "select", frequencies),
       f("quantity", "Quantity", "number", undefined, { step: "0.01" }),
       f("unit", "Unit", "select", units),
       f("unitCostTaka", "Unit cost (৳)", "number", undefined, { step: "0.01" }),
+      f("expenseAmountTaka", "Direct amount (৳)", "number", undefined, { step: "0.01", help: "Enter a direct amount, or leave blank to calculate quantity × unit cost." }),
       f("totalAmount", "Total amount (৳)", "number", undefined, { computed: true, step: "0.01" }),
+      f("paid", "Fully paid?", "select", yesNo, { required: true }),
+      f("amountPaidTaka", "Amount paid so far (৳)", "number", undefined, { step: "0.01", help: "For a partial payment, enter the amount already paid." }),
+      f("outstandingTaka", "Outstanding (৳)", "number", undefined, { computed: true, step: "0.01" }),
+      f("dueDate", "Payment due date", "date"),
       f("paymentMethod", "Payment method", "select", paymentMethods),
-      f("paid", "Paid?", "select", yesNo, { required: true }),
       f("receiptReference", "Receipt / reference", "text"),
+      f("notes", "Notes", "textarea"),
+    ],
+  },
+  expenseCategory: {
+    type: "expenseCategory",
+    title: "Expense category",
+    navLabel: "Expense categories",
+    description: "Create a reusable category for fixed or batch expenses.",
+    dateKey: "",
+    summaryKeys: ["categoryName", "expenseScope"],
+    fields: [
+      f("categoryName", "Category name", "text", undefined, { required: true }),
+      f("expenseScope", "Expense type", "select", EXPENSE_SCOPES, { required: true }),
       f("notes", "Notes", "textarea"),
     ],
   },
@@ -321,8 +344,23 @@ export function deriveRecordData(type: RecordType, data: FarmRecordData, feedBal
       setProduct("totalPurchaseValue", "quantityInKg", "unitPricePerKg");
       if (feedBalance !== undefined) result.closingStockKg = feedBalance;
       break;
-    case "expense":
-      setProduct("totalAmount", "quantity", "unitCostTaka");
+    case "expense": {
+      if (!result.expenseScope) result.expenseScope = "Batch";
+      const direct = n("expenseAmountTaka");
+      const quantity = n("quantity");
+      const unitCost = n("unitCostTaka");
+      const total = direct ?? (quantity !== undefined && unitCost !== undefined ? quantity * unitCost : undefined);
+      if (total === undefined || !Number.isFinite(total)) {
+        delete result.totalAmount;
+        delete result.outstandingTaka;
+      } else {
+        result.totalAmount = Math.round((total + Number.EPSILON) * 100) / 100;
+        const paid = result.paid === "Yes" ? result.totalAmount : (n("amountPaidTaka") ?? 0);
+        result.outstandingTaka = Math.round((result.totalAmount - paid) * 100) / 100;
+      }
+      break;
+    }
+    case "expenseCategory":
       break;
     case "health": {
       const end = addDays(result.date, result.withdrawalPeriodDays);
@@ -379,3 +417,21 @@ export function enrichFarmRecords(records: FarmRecord[]): FarmRecord[] {
 }
 
 export const STARTER_BATCH_ID = batchChoices[0];
+
+// Older expense rows were always batch-linked and used quantity and unit cost.
+export function expenseScope(data: FarmRecordData): "Fixed" | "Batch" {
+  return data.expenseScope === "Fixed" ? "Fixed" : "Batch";
+}
+
+export function validateExpenseData(data: FarmRecordData): string | undefined {
+  if (expenseScope(data) === "Batch" && !data.batchId) return "Select a batch for this expense.";
+  if (expenseScope(data) === "Fixed" && data.batchId) return "Fixed expenses cannot be linked to a batch.";
+  const derived = deriveRecordData("expense", data);
+  if (typeof derived.totalAmount !== "number" || derived.totalAmount <= 0) {
+    return "Enter a positive direct amount or both quantity and unit cost.";
+  }
+  if (data.paid !== "Yes" && Number(data.amountPaidTaka ?? 0) > derived.totalAmount) {
+    return "Amount paid cannot exceed the total expense.";
+  }
+  return undefined;
+}

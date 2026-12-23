@@ -389,3 +389,21 @@ textarea.form-control { min-height: 75px; resize: vertical; line-height: 1.45; }
   .notice-card p { font-size: 9px; }
   .accounting-note { font-size: 9px; }
 }
+
+.expense-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.expense-tabs button { flex: 0 0 auto; padding: 10px 15px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--slate-600); font-size: 12px; font-weight: 650; }
+.expense-tabs button.selected { border-bottom-color: var(--copper); color: var(--copper-dark); background: var(--copper-pale); }
+.expense-period { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--slate-600); font-size: 12px; }
+.expense-period label { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.expense-period input { padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--paper-white); color: var(--slate-800); }
+.expense-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.expense-muted { color: var(--slate-600); font-size: 12px; line-height: 1.55; margin: 0 0 14px; }
+.expense-category-group { margin-top: 20px; }
+.expense-category-group h3 { color: var(--slate-900); font-size: 14px; margin: 0 0 8px; }
+@media (max-width: 760px) {
+  .expense-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .expense-tabs button { padding: 9px 10px; }
+}
+
+.expense-period { flex-wrap: wrap; }
+.expense-export { margin-left: auto; min-height: 33px; }
