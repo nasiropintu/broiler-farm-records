@@ -1,4 +1,6 @@
 import { startLogin } from "@/const";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useAuth } from "@/_core/hooks/useAuth";
 import {
   exportLocalRecordsJson,
@@ -23,6 +25,8 @@ import {
 } from "@shared/farmRecords";
 import { expenseLabels } from "@/lib/expenseLabels";
 import { ManagementPlanPage } from "@/components/ManagementPlanPage";
+import { DashboardPro } from "@/components/DashboardPro";
+import { CommandPalette } from "@/components/CommandPalette";
 import {
   getFieldDisplay,
   getRegisterDisplay,
@@ -54,6 +58,10 @@ import {
   Search,
   ShoppingCart,
   Skull,
+  Moon,
+  PanelLeft,
+  Search as SearchIcon,
+  Sun,
   Upload,
   Wheat,
   X,
@@ -95,14 +103,14 @@ const numericKeys = new Set([
   "totalPurchaseValue", "closingStockKg", "quantity", "unitCostTaka", "totalAmount", "numberOfBirds",
   "withdrawalPeriodDays", "costTaka", "sampleSizeBirds", "totalSampleWeightKg", "averageWeightKg",
   "lowestWeightKg", "highestWeightKg", "birdsSold", "liveWeightSoldKg", "pricePerKgTaka", "grossSaleValue",
-  "otherDeductionsTaka", "netAmount", "cashReceivedTaka", "amountDue", "unitPriceTaka", "totalCostTaka", "expenseAmountTaka", "amountPaidTaka", "outstandingTaka",
+  "otherDeductionsTaka", "netAmount", "cashReceivedTaka", "amountDue", "unitPriceTaka", "totalCostTaka",
   "ageAtPlacementDays", "purchasePricePerChick", "transportTaka", "finalBirdsSold", "totalLiveWeightSoldKg",
   "expenseAmountTaka", "amountPaidTaka", "outstandingTaka",
 ]);
 const moneyKeys = new Set([
   "purchasePricePerChick", "transportTaka", "unitPricePerKg", "totalPurchaseValue", "unitCostTaka", "totalAmount",
   "costTaka", "pricePerKgTaka", "grossSaleValue", "otherDeductionsTaka", "netAmount", "cashReceivedTaka",
-  "amountDue", "unitPriceTaka", "totalCostTaka",
+  "amountDue", "unitPriceTaka", "totalCostTaka", "expenseAmountTaka", "amountPaidTaka", "outstandingTaka",
 ]);
 const booleanLike = new Set(["paid"]);
 
@@ -155,6 +163,12 @@ export default function Home() {
   const [searchText, setSearchText] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const quickAddRef = useDialogFocus(quickAddOpen, () => setQuickAddOpen(false));
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
   const [localRecords, setLocalRecords] = useState<FarmRecord[]>(() =>
     localMode ? listLocalRecords() : [],
   );
@@ -164,6 +178,23 @@ export default function Home() {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (modal || quickAddOpen) return;
+      const target = event.target as HTMLElement | null;
+      const typing = Boolean(target?.closest("input, textarea, select, [contenteditable]"));
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(value => !value);
+      } else if (event.key === "/" && !typing) {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal, quickAddOpen]);
 
   const toggleLang = () => {
     const next: Lang = lang === "en" ? "bn" : "en";
@@ -226,7 +257,7 @@ export default function Home() {
         toast.success(s.toastSaved);
         setModal(null);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not save record.");
+        throw error;
       } finally {
         setLocalSaving(false);
       }
@@ -279,18 +310,19 @@ export default function Home() {
   };
 
   if (!localMode && auth.loading) {
-    return <div className="auth-screen"><div className="loader-dot" /><p>Opening your farm ledger…</p></div>;
+    return <div className="auth-screen" role="status"><div className="loader-dot" /><p>{lang === "bn" ? "খামারের হিসাব খোলা হচ্ছে…" : "Opening your farm ledger…"}</p></div>;
   }
 
   if (!localMode && !auth.isAuthenticated) {
     return (
       <div className="auth-screen">
         <Mark />
-        <p className="eyebrow">BROILER FARM RECORDS</p>
-        <h1>Your flock records,<br />in one clear ledger.</h1>
-        <p className="auth-copy">Sign in with your Manus account to enter and access your farm records from Android and desktop. Records are private to your account.</p>
-        {auth.error && <p className="inline-error">We couldn’t check your sign-in status. Try again or sign in below.</p>}
-        <button className="button button-primary button-large" onClick={() => startLogin()}>Sign in with Manus</button>
+        <p className="eyebrow">{lang === "bn" ? "ব্রয়লার খামারের রেকর্ড" : "BROILER FARM RECORDS"}</p>
+        <h1>{lang === "bn" ? <>আপনার ঝাঁকের রেকর্ড,<br />একটি পরিষ্কার খাতায়।</> : <>Your flock records,<br />in one clear ledger.</>}</h1>
+        <p className="auth-copy">{lang === "bn" ? "অ্যান্ড্রয়েড ও কম্পিউটার থেকে খামারের রেকর্ড দেখতে Manus অ্যাকাউন্ট দিয়ে সাইন ইন করুন।" : "Sign in with your Manus account to access your farm records from Android and desktop. Records are private to your account."}</p>
+        {auth.error && <p className="inline-error">{lang === "bn" ? "সাইন ইন অবস্থা জানা যায়নি। আবার চেষ্টা করুন।" : "We couldn’t check your sign-in status. Try again or sign in below."}</p>}
+        <button className="button button-primary button-large" onClick={() => startLogin()}>{lang === "bn" ? "Manus দিয়ে সাইন ইন" : "Sign in with Manus"}</button>
+        <button className="auth-language" onClick={toggleLang}><Languages size={15} /> {lang === "en" ? "বাংলা" : "English"}</button>
       </div>
     );
   }
@@ -298,17 +330,17 @@ export default function Home() {
   const userName = localMode ? s.localFarm : (auth.user?.name || auth.user?.email || s.farmAccount);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${railCollapsed ? " rail-collapsed" : ""}`}>
       <aside className="sidebar">
-        <div className="brand-lockup"><Mark /><div><strong>{s.brandName}</strong><span>{s.brandSub}</span></div></div>
+        <div className="brand-lockup"><Mark /><div className="brand-text"><strong>{s.brandName}</strong><span>{s.brandSub}</span></div><button type="button" className="rail-toggle" aria-label={railCollapsed ? (lang === "bn" ? "সাইডবার খুলুন" : "Expand sidebar") : (lang === "bn" ? "সাইডবার বন্ধ করুন" : "Collapse sidebar")} onClick={() => setRailCollapsed(value => !value)}><PanelLeft size={15} /></button></div>
         <div className="nav-caption">{s.workspace}</div>
         <nav className="side-nav" aria-label="Main navigation">
-          <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => setActiveView("dashboard")} />
+          <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => setActiveView("dashboard")} count={records.length} />
           <NavButton icon={CalendarDays} label={s.calendarNav} active={activeView === "calendar"} onClick={() => setActiveView("calendar")} />
           <div className="nav-caption register-caption">{s.registers}</div>
           {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).filter(type => type !== "expenseCategory").map(type => {
             const Icon = icons[type];
-            return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => setActiveView(type)} />;
+            return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => setActiveView(type)} count={records.filter(record => record.recordType === type).length} />;
           })}
           <div className="nav-caption register-caption">{s.reference}</div>
           <NavButton icon={BookOpen} label={s.guideNav} active={activeView === "guide"} onClick={() => setActiveView("guide")} isGuide />
@@ -335,9 +367,24 @@ export default function Home() {
           <div className="mobile-brand"><Mark /><strong>{s.brandName}</strong></div>
           <div className="desktop-breadcrumb"><span>{s.breadcrumbRoot}</span><span className="breadcrumb-separator">/</span><strong>{viewLabel(activeView, lang)}</strong></div>
           <div className="topbar-actions">
+            <button type="button" className="topbar-search" onClick={() => setPaletteOpen(true)} aria-label={lang === "bn" ? "খুঁজুন (Ctrl+K)" : "Search (Ctrl+K)"}>
+              <SearchIcon size={15} />
+              <span>{lang === "bn" ? "খুঁজুন…" : "Search…"}</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            {batches.length > 1 && (
+              <label className="topbar-batch">
+                <select value={selectedBatch} onChange={event => setSelectedBatch(event.target.value)} aria-label={s.activeBatch}>
+                  {batches.map(batch => <option key={batch.id} value={batch.batchId}>{batch.name}</option>)}
+                </select>
+              </label>
+            )}
             <button type="button" className="lang-switch-button" onClick={toggleLang} aria-label="Switch language">
               <Languages size={15} />
               <span>{lang === "en" ? "বাংলা" : "English"}</span>
+            </button>
+            <button type="button" className="theme-toggle-button" aria-label={isDark ? (lang === "bn" ? "লাইট থিম" : "Light theme") : (lang === "bn" ? "ডার্ক থিম" : "Dark theme")} title={isDark ? (lang === "bn" ? "লাইট থিম" : "Light theme") : (lang === "bn" ? "ডার্ক থিম" : "Dark theme")} onClick={() => toggleTheme?.()}>
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
             <span className="privacy-status"><span className="status-dot" /> {localMode ? s.savedInBrowserShort : s.savedToAccount}</span>
             <button className="icon-button mobile-menu-trigger" aria-label="Open navigation" onClick={() => setMobileMenuOpen(value => !value)}><Menu size={20} /></button>
@@ -347,23 +394,41 @@ export default function Home() {
 
         {localMode && <input ref={importInputRef} type="file" accept="application/json,.json" style={{ display: "none" }} onChange={e => void handleImportBackup(e)} />}
 
-        {mobileMenuOpen && <div className="mobile-nav-popover">
-          <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => { setActiveView("dashboard"); setMobileMenuOpen(false); }} />
-          <NavButton icon={CalendarDays} label={s.calendarNav} active={activeView === "calendar"} onClick={() => { setActiveView("calendar"); setMobileMenuOpen(false); }} />
-          {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).filter(type => type !== "expenseCategory").map(type => {
-            const Icon = icons[type];
-            return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => { setActiveView(type); setMobileMenuOpen(false); }} />;
-          })}
-          <NavButton icon={BookOpen} label={s.guideNav} active={activeView === "guide"} onClick={() => { setActiveView("guide"); setMobileMenuOpen(false); }} />
-          {localMode ? (
-            <>
-              <button className="mobile-signout" onClick={() => { handleExportBackup(); setMobileMenuOpen(false); }}>{s.exportBackup}</button>
-              <button className="mobile-signout" onClick={() => { importInputRef.current?.click(); setMobileMenuOpen(false); }}>{s.importBackup}</button>
-            </>
-          ) : (
-            <button className="mobile-signout" onClick={() => void auth.logout()}>{s.signOut}</button>
-          )}
-        </div>}
+        {mobileMenuOpen && (
+          <>
+            <div className="drawer-backdrop" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
+            <aside className="mobile-drawer" aria-label="Mobile navigation">
+              <div className="drawer-close-row">
+                <div className="brand-lockup" style={{ padding: 0 }}><Mark /><div className="brand-text"><strong>{s.brandName}</strong><span>{s.brandSub}</span></div></div>
+                <button type="button" className="icon-button" aria-label={lang === "bn" ? "বন্ধ করুন" : "Close"} onClick={() => setMobileMenuOpen(false)}><X size={20} /></button>
+              </div>
+              <div className="nav-caption">{s.workspace}</div>
+              <nav className="side-nav">
+                <NavButton icon={Gauge} label={s.overview} active={activeView === "dashboard"} onClick={() => { setActiveView("dashboard"); setMobileMenuOpen(false); }} count={records.length} />
+                <NavButton icon={CalendarDays} label={s.calendarNav} active={activeView === "calendar"} onClick={() => { setActiveView("calendar"); setMobileMenuOpen(false); }} />
+                <div className="nav-caption register-caption">{s.registers}</div>
+                {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).filter(type => type !== "expenseCategory").map(type => {
+                  const Icon = icons[type];
+                  return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => { setActiveView(type); setMobileMenuOpen(false); }} count={records.filter(record => record.recordType === type).length} />;
+                })}
+                <div className="nav-caption register-caption">{s.reference}</div>
+                <NavButton icon={BookOpen} label={s.guideNav} active={activeView === "guide"} onClick={() => { setActiveView("guide"); setMobileMenuOpen(false); }} isGuide />
+              </nav>
+              <div className="sidebar-footer">
+                <div className="avatar">{userName.slice(0, 1).toUpperCase()}</div>
+                <div className="account-copy"><strong>{userName}</strong><span>{localMode ? s.savedInBrowser : s.privateFarmData}</span></div>
+                {localMode ? (
+                  <div className="sidebar-actions">
+                    <button className="icon-button logout-button" aria-label={s.exportBackup} title={s.exportBackup} onClick={() => { handleExportBackup(); setMobileMenuOpen(false); }}><Download size={16} /></button>
+                    <button className="icon-button logout-button" aria-label={s.importBackup} title={s.importBackup} onClick={() => { importInputRef.current?.click(); setMobileMenuOpen(false); }}><Upload size={16} /></button>
+                  </div>
+                ) : (
+                  <button className="icon-button logout-button" aria-label={s.signOut} title={s.signOut} onClick={() => void auth.logout().catch(() => toast.error("Could not sign out."))}><LogOut size={17} /></button>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
 
         <main className="content-area">
           {!localMode && recordsQuery.isLoading ? (
@@ -371,7 +436,27 @@ export default function Home() {
           ) : !localMode && recordsQuery.error ? (
             <div className="error-panel"><h2>{s.loadErrorTitle}</h2><p>{recordsQuery.error.message}</p><button className="button button-secondary" onClick={() => void recordsQuery.refetch()}>{s.tryAgain}</button></div>
           ) : activeView === "dashboard" ? (
-            <Dashboard lang={lang} records={records} batches={batches} selectedBatch={selectedBatch} onBatchChange={setSelectedBatch} onAdd={openNew} onNavigate={setActiveView} />
+            batches.length === 0 ? (
+              <section className="page-content">
+                <div className="page-heading"><div><p className="eyebrow">{s.flockOverview}</p><h1>{s.yourFarmLedger}</h1><p className="page-subtitle">{s.emptySubtitle}</p></div></div>
+                <div className="empty-welcome">
+                  <div className="empty-symbol"><Layers3 size={25} /></div>
+                  <div className="eyebrow">{s.firstStep}</div>
+                  <h2>{s.createFirstBatch}</h2>
+                  <p>{s.createFirstBatchDesc}</p>
+                  <div className="empty-steps">
+                    <div className="empty-step"><span>01</span><p>{lang === "bn" ? "ব্যাচ তৈরি করুন — আইডি, শেড ও বাচ্চা আসার তারিখ লিখুনà¥¤" : "Create the batch — ID, shed and chick arrival date."}</p></div>
+                    <div className="empty-step"><span>02</span><p>{lang === "bn" ? "প্রতিদিন দৈনিক লগে ঝাঁকের অবস্থা লিখুনà¥¤" : "Log the flock daily — birds, feed, water and temperature."}</p></div>
+                    <div className="empty-step"><span>03</span><p>{lang === "bn" ? "ওজন, খরচ ও বিক্রি যোগ করলেই ড্যাশবোর্ড পূর্ণ হবেà¥¤" : "Add weights, expenses and sales to fill the dashboard."}</p></div>
+                  </div>
+                  <button className="button button-primary button-large" onClick={() => openNew("batch")}><Plus size={17} /> {s.addBatch}</button>
+                  <div><button className="text-button" onClick={() => setActiveView("guide")}>{s.readWorkbookNotes} <span>→</span></button></div>
+                </div>
+                <DashboardNotes lang={lang} />
+              </section>
+            ) : (
+              <DashboardPro lang={lang} records={records} batches={batches} selectedBatch={selectedBatch} onBatchChange={setSelectedBatch} onAdd={openNew} onNavigate={view => setActiveView(view as View)} />
+            )
           ) : activeView === "calendar" ? (
             <ManagementPlanPage lang={lang} batches={batches} selectedBatch={selectedBatch} onBatchChange={setSelectedBatch} onLogDaily={date => openNew("dailyLog", date)} />
           ) : activeView === "expense" ? (
@@ -409,7 +494,58 @@ export default function Home() {
           )}
         </main>
         <footer className="app-footer"><span>{s.footerTagline}</span><span>{s.footerUnits}</span></footer>
+
+        <nav className="bottom-nav" aria-label="Primary">
+          <button type="button" className={`bottom-nav-item${activeView === "dashboard" ? " active" : ""}`} onClick={() => setActiveView("dashboard")} aria-current={activeView === "dashboard" ? "page" : undefined}>
+            <Gauge size={19} /><span>{s.overview}</span>
+          </button>
+          <button type="button" className={`bottom-nav-item${activeView === "dailyLog" ? " active" : ""}`} onClick={() => setActiveView("dailyLog")} aria-current={activeView === "dailyLog" ? "page" : undefined}>
+            <ClipboardList size={19} /><span>{getRegisterDisplay("dailyLog", REGISTER_DEFINITIONS.dailyLog, lang).navLabel}</span>
+          </button>
+          <button type="button" className="bottom-nav-add" aria-label={lang === "bn" ? "দ্রুত যোগ" : "Quick add"} onClick={() => setQuickAddOpen(true)}><Plus size={24} /></button>
+          <button type="button" className={`bottom-nav-item${activeView === "calendar" ? " active" : ""}`} onClick={() => setActiveView("calendar")} aria-current={activeView === "calendar" ? "page" : undefined}>
+            <CalendarDays size={19} /><span>{s.calendarNav}</span>
+          </button>
+          <button type="button" className="bottom-nav-item" onClick={() => setMobileMenuOpen(true)}>
+            <Menu size={19} /><span>{lang === "bn" ? "মেনু" : "Menu"}</span>
+          </button>
+        </nav>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        lang={lang}
+        batches={batches}
+        onNavigate={view => { setActiveView(view as View); setMobileMenuOpen(false); }}
+        onAdd={type => openNew(type)}
+        onBatchChange={setSelectedBatch}
+        onToggleLang={toggleLang}
+        onToggleTheme={() => toggleTheme?.()}
+        isDark={isDark}
+        registerIcons={icons}
+      />
+
+      {quickAddOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setQuickAddOpen(false); }}>
+          <section ref={quickAddRef} className="record-modal" role="dialog" aria-modal="true" aria-label={lang === "bn" ? "দ্রুত যোগ" : "Quick add"} style={{ width: "min(460px, 100%)" }}>
+            <div className="modal-header"><div><p className="eyebrow">{lang === "bn" ? "দ্রুত যোগ" : "QUICK ADD"}</p><h2>{lang === "bn" ? "কী যোগ করবেন?" : "What will you add?"}</h2></div><button className="icon-button modal-close" aria-label={s.closeEditor} onClick={() => setQuickAddOpen(false)}><X size={19} /></button></div>
+            <div className="quick-add-sheet">
+              <div className="quick-add-grid">
+                {(Object.keys(REGISTER_DEFINITIONS) as RecordType[]).filter(type => type !== "expenseCategory").map(type => {
+                  const Icon = icons[type];
+                  return (
+                    <button key={type} type="button" className="quick-add-item" onClick={() => { setQuickAddOpen(false); openNew(type); }}>
+                      <span className="metric-icon"><Icon size={18} /></span>
+                      <span>{getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
       {modal && <RecordEditor
         key={`${modal.type}-${modal.record?.id ?? "new"}-${modal.initialDate ?? ""}`}
@@ -428,100 +564,10 @@ export default function Home() {
   );
 }
 
-function NavButton({ icon: Icon, label, active, onClick, isGuide }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void; isGuide?: boolean }) {
-  return <button className={`nav-item${active ? " active" : ""}`} onClick={onClick} aria-current={active ? "page" : undefined} data-guide-link={isGuide ? "" : undefined}>
-    <Icon size={18} strokeWidth={1.9} /><span>{label}</span>{active && <span className="nav-active-mark" />}
+function NavButton({ icon: Icon, label, active, onClick, isGuide, count }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void; isGuide?: boolean; count?: number }) {
+  return <button className={`nav-item${active ? " active" : ""}`} onClick={onClick} aria-current={active ? "page" : undefined} data-guide-link={isGuide ? "" : undefined} title={label}>
+    <Icon size={18} strokeWidth={1.9} /><span className="nav-label">{label}</span>{typeof count === "number" && count > 0 && <span className="nav-count">{count}</span>}{active && <span className="nav-active-mark" />}
   </button>;
-}
-
-function Dashboard({ lang, records, batches, selectedBatch, onBatchChange, onAdd, onNavigate }: {
-  lang: Lang;
-  records: FarmRecord[];
-  batches: BatchChoice[];
-  selectedBatch: string;
-  onBatchChange: (id: string) => void;
-  onAdd: (type: RecordType) => void;
-  onNavigate: (view: View) => void;
-}) {
-  const s = UI_STRINGS[lang];
-  const current = records.filter(record => selectedBatch && record.batchId === selectedBatch);
-  const batchRecord = records.find(record => record.recordType === "batch" && record.data.batchId === selectedBatch);
-  const sales = current.filter(record => record.recordType === "sale").map(record => record.data);
-  const expenses = current.filter(record => record.recordType === "expense").map(record => record.data);
-  const feeds = current.filter(record => record.recordType === "feedStock").map(record => record.data);
-  const mortality = current.filter(record => record.recordType === "mortality").map(record => record.data);
-  const deathCount = mortality.filter(row => row.event === "Death").reduce((sum, row) => sum + (Number(row.numberOfBirds ?? 0) || 0), 0);
-  const cullCount = mortality.filter(row => row.event === "Culling").reduce((sum, row) => sum + (Number(row.numberOfBirds ?? 0) || 0), 0);
-  const gross = amount(sales, "grossSaleValue");
-  const expenseTotal = amount(expenses, "totalAmount");
-  const due = amount(sales, "amountDue");
-  const metrics = [
-    { label: s.chicksPlaced, value: showValue("chicksPlaced", batchRecord?.data.chicksPlaced, lang, "0"), note: s.startingFlock, icon: Layers3, tone: "copper" },
-    { label: s.recordedDeaths, value: showValue("numberOfBirds", deathCount, lang, "0"), note: s.mortalityRegister, icon: Activity, tone: "rose" },
-    { label: s.feedUsed, value: `${showValue("feedUsedKg", amount(feeds, "quantityOutKg"), lang, "0")} ${lang === "bn" ? "কেজি" : "kg"}`, note: s.issuedUsed, icon: Wheat, tone: "green" },
-    { label: s.salesGrossValue, value: showValue("grossSaleValue", gross, lang, "৳0"), note: s.beforeDeductions, icon: ShoppingCart, tone: "blue" },
-  ];
-
-  if (batches.length === 0) {
-    return <section className="page-content">
-      <div className="page-heading"><div><p className="eyebrow">{s.flockOverview}</p><h1>{s.yourFarmLedger}</h1><p className="page-subtitle">{s.emptySubtitle}</p></div></div>
-      <div className="empty-welcome">
-        <div className="empty-symbol"><Layers3 size={25} /></div>
-        <div className="eyebrow">{s.firstStep}</div>
-        <h2>{s.createFirstBatch}</h2>
-        <p>{s.createFirstBatchDesc}</p>
-        <button className="button button-primary" onClick={() => onAdd("batch")}><Plus size={17} /> {s.addBatch}</button>
-        <button className="text-button" onClick={() => onNavigate("guide")}>{s.readWorkbookNotes} <span>→</span></button>
-      </div>
-      <DashboardNotes lang={lang} />
-    </section>;
-  }
-
-  return <section className="page-content">
-    <div className="page-heading dashboard-heading">
-      <div><p className="eyebrow">{s.flockOverview}</p><h1>{s.farmLedger}</h1><p className="page-subtitle">{s.dashboardSubtitle}</p></div>
-      <div className="heading-controls">
-        <label className="batch-picker"><span>{s.activeBatch}</span><select value={selectedBatch} onChange={event => onBatchChange(event.target.value)}>{batches.map(batch => <option key={batch.id} value={batch.batchId}>{batch.name}</option>)}</select></label>
-        <button className="button button-primary" onClick={() => onAdd("dailyLog")}><Plus size={17} /> {s.dailyEntry}</button>
-      </div>
-    </div>
-
-    <div className="metric-grid">
-      {metrics.map(metric => <MetricCard key={metric.label} {...metric} />)}
-    </div>
-
-    <div className="dashboard-columns">
-      <section className="panel summary-panel">
-        <div className="panel-heading"><div><p className="eyebrow">{s.batchSnapshot}</p><h2>{selectedBatch}</h2></div><span className="batch-badge"><span className="status-dot" /> {s.activeRecord}</span></div>
-        <div className="summary-table">
-          <SummaryRow label={s.farmShed} value={String(batchRecord?.data.farmShed ?? "—")} />
-          <SummaryRow label={s.arrivalDate} value={showValue("chickArrivalDate", batchRecord?.data.chickArrivalDate, lang)} />
-          <SummaryRow label={s.recordedCulls} value={showValue("numberOfBirds", cullCount, lang, "0")} />
-          <SummaryRow label={s.birdsSold} value={showValue("birdsSold", amount(sales, "birdsSold"), lang, "0")} />
-          <SummaryRow label={s.liveWeightSold} value={`${showValue("liveWeightSoldKg", amount(sales, "liveWeightSoldKg"), lang, "0")} ${lang === "bn" ? "কেজি" : "kg"}`} />
-          <SummaryRow label={s.feedPurchased} value={`${showValue("quantityInKg", amount(feeds, "quantityInKg"), lang, "0")} ${lang === "bn" ? "কেজি" : "kg"}`} />
-          <SummaryRow label={s.recordedExpenses} value={showValue("totalAmount", expenseTotal, lang, "৳0")} />
-        </div>
-        <div className="result-strip"><div><span>{s.simpleResult}</span><small>{s.simpleResultSub}</small></div><strong>{showValue("grossSaleValue", gross - expenseTotal, lang, "৳0")}</strong></div>
-        <p className="accounting-note">{s.accountingNote}</p>
-      </section>
-
-      <section className="panel receivable-panel">
-        <div className="panel-heading"><div><p className="eyebrow">{s.cashReceivables}</p><h2>{s.salesPosition}</h2></div><div className="panel-icon"><Receipt size={18} /></div></div>
-        <div className="receivable-primary"><span>{s.cashReceived}</span><strong>{showValue("cashReceivedTaka", amount(sales, "cashReceivedTaka"), lang, "৳0")}</strong></div>
-        <div className="receivable-secondary"><span>{s.buyerAmountDue}</span><strong>{showValue("amountDue", due, lang, "৳0")}</strong></div>
-        <div className="panel-rule" />
-        <div className="action-list">
-          <QuickLink icon={CalendarDays} label={s.calendarNav} onClick={() => onNavigate("calendar")} />
-          <QuickLink icon={ClipboardList} label={s.quickCheck} onClick={() => onAdd("dailyLog")} />
-          <QuickLink icon={Receipt} label={s.quickExpense} onClick={() => onAdd("expense")} />
-          <QuickLink icon={ShoppingCart} label={s.quickSale} onClick={() => onAdd("sale")} />
-        </div>
-      </section>
-    </div>
-
-    <DashboardNotes lang={lang} />
-  </section>;
 }
 
 type ExpenseTab = "overview" | "fixed" | "batch" | "setup";
@@ -605,7 +651,7 @@ function ExpenseWorkspace({ lang, records, batches, onAdd, onCategory, onEdit, o
         <MetricCard label={t.paid} value={money(total - outstanding)} note={t.paid} icon={Check} tone="green" />
         <MetricCard label={t.outstanding} value={money(outstanding)} note={t.outstanding} icon={CalendarDays} tone="rose" />
       </div>
-      <div className="dashboard-columns">
+      <div className="dash-grid-main">
         <section className="panel summary-panel">
           <div className="panel-heading"><h2>{t.breakdown}</h2></div>
           {breakdown.length ? <div className="summary-table">{breakdown.map(([name, value]) =>
@@ -704,19 +750,34 @@ function RegisterPage({ lang, localMode, type, records, batches, allRecords, sea
   const definition = REGISTER_DEFINITIONS[type];
   const display = getRegisterDisplay(type, definition, lang);
   const filtered = records.filter(record => {
-    const matchesBatch = !batchFilter || record.batchId === batchFilter;
+    const matchesBatch = type === "batch" || type === "asset" || !batchFilter || record.batchId === batchFilter;
     const searchable = [record.recordDate ?? "", ...Object.values(record.data).map(value => String(value))].join(" ").toLowerCase();
     return matchesBatch && (!searchText.trim() || searchable.includes(searchText.trim().toLowerCase()));
   });
+  const latest = records.reduce<string>((date, row) => (row.recordDate ?? "") > date ? row.recordDate! : date, "");
+  const batchCount = new Set(records.map(row => row.batchId).filter(Boolean)).size;
+  const metricKey: Partial<Record<RecordType, string>> = {
+    batch: "chicksPlaced", dailyLog: "feedUsedKg", feedStock: "quantityInKg",
+    mortality: "numberOfBirds", sale: "netAmount", asset: "totalCostTaka", expense: "totalAmount",
+  };
+  const key = metricKey[type];
+  const stats = [
+    { label: lang === "bn" ? "মোট রেকর্ড" : "Total records", value: new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-BD").format(records.length) },
+    { label: lang === "bn" ? "ব্যাচ" : "Batches", value: new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-BD").format(batchCount) },
+    ...(key ? [{ label: labelFor(type, key, lang), value: showValue(key, records.some(row => row.data[key] !== undefined) ? amount(records.map(row => row.data), key) : undefined, lang) }] : []),
+    { label: lang === "bn" ? "সর্বশেষ তারিখ" : "Latest date", value: showValue("date", latest, lang) },
+  ];
 
   return <section className="page-content">
     <div className="page-heading">
       <div><p className="eyebrow">{s.registerEyebrow}</p><h1>{display.title}</h1><p className="page-subtitle">{display.description}</p></div>
       <button className="button button-primary add-record-button" onClick={onAdd}><Plus size={17} /> {s.addRecord}</button>
     </div>
+    <div className="register-stats">{stats.map(stat => <div className="register-stat" key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>
     <div className="register-toolbar">
       <label className="search-box"><Search size={17} /><input value={searchText} onChange={event => onSearch(event.target.value)} placeholder={`${s.searchPlaceholder} ${display.navLabel.toLowerCase()}…`} aria-label={`${s.searchPlaceholder} ${display.navLabel}`} /><kbd>⌕</kbd></label>
       {type !== "batch" && type !== "asset" && <label className="filter-select"><span>{s.batchLabel}</span><select value={batchFilter} onChange={event => onBatchFilter(event.target.value)}><option value="">{s.allBatches}</option>{batches.map(batch => <option key={batch.id} value={batch.batchId}>{batch.batchId}</option>)}</select></label>}
+      {(searchText || batchFilter) && <button type="button" className="text-button" onClick={() => { onSearch(""); onBatchFilter(""); }}>{lang === "bn" ? "মুছুন" : "Clear filters"}</button>}
       <div className="record-count">{new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-US").format(filtered.length)} {filtered.length === 1 ? s.recordSingular : s.recordPlural}</div>
     </div>
 
@@ -734,13 +795,32 @@ function RegisterPage({ lang, localMode, type, records, batches, allRecords, sea
   </section>;
 }
 
+function RecordStatus({ type, record, lang }: { type: RecordType; record: FarmRecord; lang: Lang }) {
+  const data = record.data;
+  let tone = "neutral";
+  let label = "";
+  if (type === "expense") {
+    const due = Number(data.outstandingTaka ?? 0);
+    tone = due > 0 ? "due" : "paid";
+    label = due > 0 ? (lang === "bn" ? "বকেয়া" : "Outstanding") : (lang === "bn" ? "পরিশোধিত" : "Paid");
+  } else if (type === "sale") {
+    const due = Number(data.amountDue ?? 0);
+    tone = due > 0 ? "due" : "paid";
+    label = due > 0 ? (lang === "bn" ? "পাওনা" : "Due") : (lang === "bn" ? "প্রাপ্ত" : "Settled");
+  } else if (type === "health" && typeof data.withdrawalEndDate === "string" && data.withdrawalEndDate >= today()) {
+    tone = "danger";
+    label = lang === "bn" ? "বিরতি চলছে" : "Withdrawal active";
+  }
+  return label ? <span className={`status-pill ${tone}`}>{label}</span> : null;
+}
+
 function RecordRows({ lang, type, record, onEdit, onDelete }: { lang: Lang; type: RecordType; record: FarmRecord; onEdit: () => void; onDelete: () => void }) {
   const s = UI_STRINGS[lang];
   const definition = REGISTER_DEFINITIONS[type];
   return <>
     <tr className="record-main-row">
       {definition.summaryKeys.map(key => <td key={key} className={key === definition.summaryKeys[0] ? "primary-cell" : ""}>{showValue(key, record.data[key], lang)}</td>)}
-      <td><div className="row-actions"><button className="small-icon-button" title={s.editRecord} aria-label={s.editRecord} onClick={onEdit}><Pencil size={15} /></button><button className="small-icon-button danger-icon" title={s.deleteRecord} aria-label={s.deleteRecord} onClick={onDelete}><X size={16} /></button></div></td>
+      <td><div className="row-actions"><RecordStatus type={type} record={record} lang={lang} /><button className="small-icon-button" title={s.editRecord} aria-label={s.editRecord} onClick={onEdit}><Pencil size={15} /></button><button className="small-icon-button danger-icon" title={s.deleteRecord} aria-label={s.deleteRecord} onClick={onDelete}><X size={16} /></button></div></td>
     </tr>
     <tr className="record-details-row"><td colSpan={definition.summaryKeys.length + 1}><details><summary>{s.viewAllFields}</summary><div className="detail-grid">{definition.fields.filter(field => !field.computed || record.data[field.key] !== undefined).map(field => <div className="detail-item" key={field.key}><span>{getFieldDisplay(type, field, lang).label}</span><strong>{showValue(field.key, record.data[field.key], lang)}</strong></div>)}</div></details></td></tr>
   </>;
@@ -750,7 +830,7 @@ function RecordCard({ lang, type, record, onEdit, onDelete }: { lang: Lang; type
   const s = UI_STRINGS[lang];
   const definition = REGISTER_DEFINITIONS[type];
   return <article className="record-card">
-    <div className="record-card-top"><span className="record-card-date">{showValue(definition.summaryKeys[0], record.data[definition.summaryKeys[0]], lang)}</span><div className="row-actions"><button className="small-icon-button" title={s.editRecord} aria-label={s.editRecord} onClick={onEdit}><Pencil size={15} /></button><button className="small-icon-button danger-icon" title={s.deleteRecord} aria-label={s.deleteRecord} onClick={onDelete}><X size={16} /></button></div></div>
+    <div className="record-card-top"><span className="record-card-date">{showValue(definition.summaryKeys[0], record.data[definition.summaryKeys[0]], lang)}</span><div className="row-actions"><RecordStatus type={type} record={record} lang={lang} /><button className="small-icon-button" title={s.editRecord} aria-label={s.editRecord} onClick={onEdit}><Pencil size={15} /></button><button className="small-icon-button danger-icon" title={s.deleteRecord} aria-label={s.deleteRecord} onClick={onDelete}><X size={16} /></button></div></div>
     <div className="record-card-summary">{definition.summaryKeys.slice(1).map(key => <div key={key}><span>{labelFor(type, key, lang)}</span><strong>{showValue(key, record.data[key], lang)}</strong></div>)}</div>
     <details><summary>{s.viewAllFields}</summary><div className="detail-grid">{definition.fields.filter(field => !field.computed || record.data[field.key] !== undefined).map(field => <div className="detail-item" key={field.key}><span>{getFieldDisplay(type, field, lang).label}</span><strong>{showValue(field.key, record.data[field.key], lang)}</strong></div>)}</div></details>
   </article>;
@@ -801,6 +881,7 @@ function RecordEditor({ lang, type, record, initialDate, initialScope, batches, 
   const s = UI_STRINGS[lang];
   const definition = REGISTER_DEFINITIONS[type];
   const display = getRegisterDisplay(type, definition, lang);
+  const dialogRef = useDialogFocus(true, onClose);
   const [values, setValues] = useState<RecordDraft>(() => {
     const initial: RecordDraft = {};
     for (const field of definition.fields) {
@@ -859,11 +940,20 @@ function RecordEditor({ lang, type, record, initialDate, initialScope, batches, 
     }
   };
 
+  const visibleFields = definition.fields.filter(field => !(type === "expense" && field.key === "batchId" && scope === "Fixed"));
+  const paymentFields = new Set(["paid", "amountPaidTaka", "dueDate", "paymentMethod", "receiptReference", "paymentDate", "cashReceivedTaka"]);
+  const groups = [
+    { name: lang === "bn" ? "মূল তথ্য" : "Entry details", fields: visibleFields.filter(field => !field.computed && field.kind !== "textarea" && !paymentFields.has(field.key)) },
+    { name: lang === "bn" ? "পরিশোধের তথ্য" : "Payment details", fields: visibleFields.filter(field => !field.computed && field.kind !== "textarea" && paymentFields.has(field.key)) },
+    { name: lang === "bn" ? "হিসাবের ফল" : "Calculated preview", fields: visibleFields.filter(field => field.computed) },
+    { name: lang === "bn" ? "অতিরিক্ত তথ্য" : "Notes and observations", fields: visibleFields.filter(field => !field.computed && field.kind === "textarea") },
+  ];
   return <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="record-modal" role="dialog" aria-modal="true" aria-labelledby="record-modal-title">
+    <section ref={dialogRef} className="record-modal" role="dialog" aria-modal="true" aria-labelledby="record-modal-title">
       <div className="modal-header"><div><p className="eyebrow">{record ? s.editEntry : s.newEntry}</p><h2 id="record-modal-title">{record ? s.editPrefix : s.addPrefix}{display.title.toLowerCase()}</h2><p>{display.description}</p></div><button className="icon-button modal-close" aria-label={s.closeEditor} onClick={onClose}><X size={19} /></button></div>
       <form onSubmit={event => void submit(event)}>
-        <div className="form-grid">{definition.fields.filter(field => !(type === "expense" && field.key === "batchId" && scope === "Fixed")).map(field => <FieldInput
+        {groups.filter(group => group.fields.length > 0).map(group => <fieldset className="editor-group" key={group.name}>
+          <legend>{group.name}</legend><div className="form-grid">{group.fields.map(field => <FieldInput
           key={field.key}
           lang={lang}
           type={type}
@@ -873,7 +963,7 @@ function RecordEditor({ lang, type, record, initialDate, initialScope, batches, 
           disabled={field.computed || (type === "batch" && field.key === "batchId" && Boolean(record))}
           batchOptions={field.key === "batchId" && type !== "batch" ? batches : undefined}
           onChange={value => setValue(field.key, value)}
-        />)}</div>
+        />)}</div></fieldset>)}
         {type === "health" && <p className="form-caution"><HeartPulse size={16} /> {s.healthCaution}</p>}
         {type === "weightSample" && <p className="form-caution"><Scale size={16} /> {s.weightCaution}</p>}
         {type === "batch" && record && <p className="field-hint modal-hint">{s.batchIdLocked}</p>}

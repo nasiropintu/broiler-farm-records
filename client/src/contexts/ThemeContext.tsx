@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
+const THEME_KEY = "shedline-theme-v1";
 
 interface ThemeContextType {
   theme: Theme;
@@ -23,8 +24,12 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
+      try {
+        const stored = localStorage.getItem(THEME_KEY);
+        return stored === "light" || stored === "dark" ? stored : defaultTheme;
+      } catch {
+        return defaultTheme;
+      }
     }
     return defaultTheme;
   });
@@ -38,7 +43,11 @@ export function ThemeProvider({
     }
 
     if (switchable) {
-      localStorage.setItem("theme", theme);
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch {
+        // Theme persistence is optional when browser storage is unavailable.
+      }
     }
   }, [theme, switchable]);
 
