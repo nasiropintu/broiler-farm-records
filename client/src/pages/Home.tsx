@@ -27,6 +27,7 @@ import { expenseLabels } from "@/lib/expenseLabels";
 import { ManagementPlanPage } from "@/components/ManagementPlanPage";
 import { DashboardPro } from "@/components/DashboardPro";
 import { CommandPalette } from "@/components/CommandPalette";
+import { SheetsSyncPage } from "@/components/SheetsSyncPage";
 import {
   getFieldDisplay,
   getRegisterDisplay,
@@ -61,6 +62,7 @@ import {
   Moon,
   PanelLeft,
   Search as SearchIcon,
+  Sheet,
   Sun,
   Upload,
   Wheat,
@@ -71,7 +73,7 @@ import type { LucideIcon } from "lucide-react";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-type View = "dashboard" | "calendar" | "guide" | RecordType;
+type View = "dashboard" | "calendar" | "guide" | "sheets" | RecordType;
 type RecordDraft = Record<string, string | number | boolean>;
 type BatchChoice = { id: number; batchId: string; name: string; chickArrivalDate?: string };
 
@@ -93,6 +95,7 @@ const viewLabel = (view: View, lang: Lang) => {
   if (view === "dashboard") return s.overview;
   if (view === "calendar") return s.calendarNav;
   if (view === "guide") return s.guideNav;
+  if (view === "sheets") return lang === "bn" ? "Google Sheets সিঙ্ক" : "Google Sheets sync";
   return getRegisterDisplay(view, REGISTER_DEFINITIONS[view], lang).navLabel;
 };
 
@@ -343,6 +346,7 @@ export default function Home() {
             return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => setActiveView(type)} count={records.filter(record => record.recordType === type).length} />;
           })}
           <div className="nav-caption register-caption">{s.reference}</div>
+          <NavButton icon={Sheet} label={viewLabel("sheets", lang)} active={activeView === "sheets"} onClick={() => setActiveView("sheets")} />
           <NavButton icon={BookOpen} label={s.guideNav} active={activeView === "guide"} onClick={() => setActiveView("guide")} isGuide />
         </nav>
         <div className="sidebar-footer">
@@ -412,6 +416,7 @@ export default function Home() {
                   return <NavButton key={type} icon={Icon} label={getRegisterDisplay(type, REGISTER_DEFINITIONS[type], lang).navLabel} active={activeView === type} onClick={() => { setActiveView(type); setMobileMenuOpen(false); }} count={records.filter(record => record.recordType === type).length} />;
                 })}
                 <div className="nav-caption register-caption">{s.reference}</div>
+                <NavButton icon={Sheet} label={viewLabel("sheets", lang)} active={activeView === "sheets"} onClick={() => { setActiveView("sheets"); setMobileMenuOpen(false); }} />
                 <NavButton icon={BookOpen} label={s.guideNav} active={activeView === "guide"} onClick={() => { setActiveView("guide"); setMobileMenuOpen(false); }} isGuide />
               </nav>
               <div className="sidebar-footer">
@@ -473,6 +478,8 @@ export default function Home() {
               onDelete={record => void deleteRecord(record)}
               onNavigateBatch={() => setActiveView("batch")}
             />
+          ) : activeView === "sheets" ? (
+            <SheetsSyncPage lang={lang} records={records} />
           ) : activeView === "guide" ? (
             <TrackerGuide lang={lang} />
           ) : (

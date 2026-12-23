@@ -6,6 +6,17 @@ It supports two modes:
 - **Static / GitHub Pages mode** (default when no OAuth backend is configured): stores all farm records in browser `localStorage` with JSON backup export and import.
 - **Full-stack server mode**: Express + tRPC + MySQL (`drizzle-orm`) with Manus OAuth authentication.
 
+## Google Sheets sync
+
+The **Google Sheets sync** page sends records manually to a spreadsheet. Each row includes the device ID, batch ID, record type, date and record fields. Matching device and record keys update existing rows on repeat sync. Fixed expenses and other unlinked records have an empty batch ID. Sync is one-way and does not delete spreadsheet rows when records are deleted in the app.
+
+1. Create a Google Sheet. Copy its spreadsheet ID from the URL between `/d/` and `/edit`.
+2. Open **Extensions → Apps Script**. Copy the script from the app’s sync page or from `client/public/google-sheets-sync.gs`. Replace `PASTE_SPREADSHEET_ID` with the spreadsheet ID.
+3. Choose **Deploy → New deployment → Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**. Authorize the deployment and copy its `/exec` URL. Some Workspace accounts may restrict these options.
+4. Open **Google Sheets sync** in the app, paste the URL, choose a distinct device ID, and save. Select a batch or all records and press **Sync to Google Sheets**.
+
+No secret key is configured. Anyone with the web app URL can submit records to the spreadsheet, so share the URL only with intended users. The script creates a **Shedline Records** tab. Keep the device ID stable on each device for repeat updates. This setup has to be completed in your Google account before sync can run.
+
 ## Deploy to GitHub Pages
 
 This repository includes a GitHub Actions workflow at `.github/workflows/deploy-pages.yml`.

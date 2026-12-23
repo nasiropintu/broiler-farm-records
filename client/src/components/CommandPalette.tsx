@@ -10,12 +10,13 @@ import {
   Moon,
   Plus,
   Search,
+  Sheet,
   Sun,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-export type PaletteView = "dashboard" | "calendar" | "guide" | RecordType;
+export type PaletteView = "dashboard" | "calendar" | "guide" | "sheets" | RecordType;
 
 export type PaletteBatch = { id: number; batchId: string; name: string };
 
@@ -69,6 +70,13 @@ export function CommandPalette({
       onClose();
     };
     const list: PaletteItem[] = [
+      {
+        id: "go-sheets",
+        group: lang === "bn" ? "যান" : "Go to",
+        label: lang === "bn" ? "Google Sheets সিঙ্ক" : "Google Sheets sync",
+        icon: Sheet,
+        run: go("sheets"),
+      },
       {
         id: "go-dashboard",
         group: lang === "bn" ? "যান" : "Go to",
